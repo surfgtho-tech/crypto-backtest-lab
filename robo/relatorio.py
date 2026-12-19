@@ -60,6 +60,17 @@ def _dados_curvas(ts, eq, bh):
     }
 
 
+def _dados_linhas(ts, series, formato="moeda", topo_zero=False, altura=None):
+    """Várias linhas no mesmo gráfico. series: [(nome, cor, valores, com_area)], na ordem de desenho
+    (a última fica por cima e aparece primeiro na dica)."""
+    ts = np.asarray(ts)
+    valores = [np.asarray(v, dtype=float) for _, _, v, _ in series]
+    i = _indices_reduzidos(len(ts), valores)
+    return {**_tempos(ts[i]), "formato": formato, "topoZero": bool(topo_zero), "altura": altura,
+            "s": [{"n": nome, "c": cor, "v": _lista(v[i]), "area": bool(area)}
+                  for (nome, cor, _, area), v in zip(series, valores)]}
+
+
 def _janela_preco(r):
     """Últimas velas, médias e as operações que aparecem nesse trecho."""
     velas = r["velas"].iloc[-VELAS_NO_GRAFICO_DE_PRECO:]
@@ -202,9 +213,10 @@ def _tabela_precos(velas, indicadores, marcas, intradiario):
 
 # ---------------------------------------------------------------- seções
 
-def _figura(tipo, par_id, titulo, subtitulo, legenda, tabela=None, resumo_tabela="Ver como tabela"):
+def _figura(tipo, par_id, titulo, subtitulo, legenda, tabela=None, resumo_tabela="Ver como tabela", parte=None):
     detalhes = f"<details><summary>{e(resumo_tabela)}</summary>{tabela}</details>" if tabela else ""
-    return (f'<figure class="grafico" data-grafico="{tipo}" data-par="{e(par_id)}">'
+    extra = f' data-parte="{e(parte)}"' if parte else ""
+    return (f'<figure class="grafico" data-grafico="{tipo}" data-par="{e(par_id)}"{extra}>'
             f"<figcaption><h3>{e(titulo)}</h3><p>{e(subtitulo)}</p></figcaption>"
             f'{legenda}<div class="area-grafico"></div>{detalhes}</figure>')
 
@@ -739,7 +751,7 @@ JS = r"""
   const tempos = (o) => o.m.map((m) => o.t0 + m * 60000);
   for (const chave in DADOS) {
     const d = DADOS[chave];
-    for (const parte of ["pat", "queda", "preco"]) if (d[parte]) d[parte].t = tempos(d[parte]);
+    for (const parte in d) if (d[parte] && d[parte].t0 !== undefined && d[parte].m) d[parte].t = tempos(d[parte]);
   }
   const desenhos = [];
   for (const fig of document.querySelectorAll("figure[data-grafico]")) {
@@ -762,6 +774,13 @@ JS = r"""
         .concat(p.ind.map((ind, k) => ({ v: ind.v, cor: cores[k], nome: ind.n, fmt: fmt.preco })));
       cfg = { t: p.t, dataFmt: DADOS._meta.intradiario ? dataHoraBR : dataBR, eixo: (passo) => fmt.eixoPreco(passo),
         ordemDica: series.map((_, k) => k), series, marcas: p.marcas, altura: 280 };
+    } else if (fig.dataset.grafico === "linhas") {
+      const L = d[fig.dataset.parte];
+      if (!L) continue;
+      const emPct = L.formato === "pct";
+      cfg = { t: L.t, dataFmt: dataBR, eixo: emPct ? () => fmt.eixoPct : (passo, maior) => fmt.eixoMoeda(maior),
+        ordemDica: L.s.map((_, k) => L.s.length - 1 - k), topoZero: !!L.topoZero, altura: L.altura || undefined,
+        series: L.s.map((s) => ({ v: s.v, cor: s.c, nome: s.n, fmt: emPct ? fmt.pct : fmt.moeda, area: !!s.area })) };
     }
     if (!cfg) continue;
     cfg.rotulo = titulo + ". Passe o mouse ou use as setas do teclado para ver os valores. Os mesmos dados estão na opção Ver como tabela.";

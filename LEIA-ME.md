@@ -7,17 +7,17 @@
 | 1. `data_download` + backtest | Baixa o histórico e testa uma estratégia vela por vela | ✅ Pronta |
 | 2. `mine_strategies` | Testa milhares de combinações de estratégia automaticamente | ✅ Pronta |
 | 3. `retest_funnel` | Testa as melhores em dados que elas nunca viram, para descartar sorte | ✅ Pronta |
-| 4. `portfolio_run` | Junta as que sobreviverem numa carteira | Próxima |
-| 5. `deploy_paper` | Roda ao vivo com dinheiro de mentira (paper trading) | Depois |
+| 4. `portfolio_run` | Junta as que sobreviverem numa carteira | ✅ Pronta |
+| 5. `deploy_paper` | Roda ao vivo com dinheiro de mentira (paper trading) | Próxima |
 | 6. `exec_status` | Opera de verdade, com limites rígidos de perda | Depois |
 
 ## Como rodar no Windows
 
 1. **Instale o Python** (só uma vez): baixe em <https://www.python.org/downloads/>, abra o instalador e **marque "Add python.exe to PATH"** antes de clicar em *Install Now*.
 2. **Extraia o zip** numa pasta, por exemplo `Documentos\robo` (botão direito no zip → *Extrair tudo*).
-3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2** ou **3**).
+3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3** ou **4**).
    - Na primeira vez ele prepara tudo (1 a 2 minutos) e depois baixa os preços (mais 1 a 3 minutos).
-   - No fim, o relatório abre sozinho no navegador.
+   - No fim, o relatório abre sozinho no navegador. Se ele não aparecer na frente, procure o navegador na barra de tarefas (ou dê dois cliques no arquivo do relatório, dentro da pasta `resultados`).
    - Se aparecer "O Windows protegeu o computador", clique em *Mais informações* → *Executar assim mesmo*. É o aviso padrão para arquivos baixados da internet.
 
 **No Mac ou no Linux:** abra o Terminal dentro da pasta e rode `sh rodar_mac_linux.sh`.
@@ -58,15 +58,26 @@ Para mudar o que é testado, edite `BUSCA` no `config.py` (cada lista é um par�
 
 No relatório, a coluna **Nota mantida** mostra quanto da nota do treino sobrou nos dados novos. Estratégia com vantagem de verdade mantém boa parte; sorte costuma derreter. Se nenhuma sobreviver, isso também é um resultado: quer dizer que não vale arriscar dinheiro nelas.
 
+## Etapa 4: montar a carteira
+
+1. **Junta as sobreviventes que são a mesma ideia.** Se os resultados de cada dia de duas sobreviventes sobem e descem juntos (correlação de 0,70 ou mais), elas são a mesma regra com números parecidos. Fica uma só: a que tinha a melhor nota robusta no treino. Se a etapa 3 ainda não rodou nessa pasta, ela roda antes, sozinha.
+2. **Testa cada ideia em todas as moedas**, com os mesmos números e sem reajustar nada, no período guardado. Compara com o buy & hold e com os robôs aleatórios, como na etapa 3. Se a ideia só funciona na moeda em que foi escolhida, aumenta a chance de ter sido sorte.
+3. **Monta a carteira**: divide o dinheiro igual entre todas as combinações ideia × moeda (as fatias). Cada fatia é uma conta separada, sem rebalancear. Nenhuma moeda entra ou sai olhando o resultado, para a carteira não ser escolhida a dedo.
+4. **Compara três contas**: a carteira, tudo na melhor sobrevivente e só segurar as mesmas moedas. Salva a carteira em `resultados/carteira_etapa4.json` (é o que a etapa 5 vai usar) e gera o relatório `resultados/relatorio_etapa4.html`.
+
+Um cuidado que o próprio relatório mostra: a etapa 3 usou o período guardado para escolher as sobreviventes. Para a moeda em que cada uma foi escolhida, esse período já não é surpresa, então o resultado dela ali é otimista. Nas outras moedas, a regra está sendo testada pela primeira vez. A prova de verdade é a etapa 5 (paper trading).
+
+Para mudar o que a etapa 4 faz, edite `CORRELACAO_MESMA_IDEIA` e `PARES_DA_CARTEIRA` no `config.py`.
+
 ## Onde fica cada coisa
 
 | Arquivo ou pasta | O que é |
 |---|---|
 | `config.py` | as configurações (o único arquivo que você precisa mexer) |
-| `etapa1.py`, `etapa2.py`, `etapa3.py` | os programas de cada etapa |
-| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, e os relatórios |
+| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py` | os programas de cada etapa |
+| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, e os relatórios |
 | `dados/` | os preços baixados, em CSV (abre no Excel) |
-| `resultados/` | relatórios, operações de cada par, a tabela com todas as combinações da mineração, as candidatas e as sobreviventes |
+| `resultados/` | relatórios, operações de cada par, a tabela com todas as combinações da mineração, as candidatas, as sobreviventes e a carteira |
 | `testes/` | testes automáticos que conferem as contas |
 | `.venv/` | o ambiente do robô, criado na primeira vez (pode ignorar) |
 
@@ -93,6 +104,6 @@ No Windows, dentro da pasta (Terminal ou Prompt de Comando):
 .venv\Scripts\python -m pytest testes
 ```
 
-No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 76 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, a garantia de que a mineração não usa o período guardado, e o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem).
+No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 94 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, a garantia de que a mineração não usa o período guardado, o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem) e a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão).
 
 > **Para quando chegar a hora de operar da Irlanda:** as grandes corretoras na União Europeia tiraram os pares à vista em USDT (regra MiCA). Para testar, USDT é ótimo porque tem o histórico mais longo; para operar, a gente vai usar pares em USDC ou EUR.

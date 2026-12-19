@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/surfgtho-tech/crypto-backtest-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/surfgtho-tech/crypto-backtest-lab/actions/workflows/tests.yml)
 
-A hands-on lab for building and **honestly testing** crypto trading strategies in Python, one stage at a time: from downloading market data to mining and validating strategies.
+A hands-on lab for building and **honestly testing** crypto trading strategies in Python, one stage at a time: from downloading market data to mining, validating and combining strategies into a portfolio.
 
 > **Educational project.** It only reads public market data and simulates trades. No real money, no exchange account and no API keys are used. Nothing here is financial advice.
 
@@ -15,8 +15,8 @@ A hands-on lab for building and **honestly testing** crypto trading strategies i
 | 1. `data_download` + backtest | Download historical candles and simulate a strategy candle by candle | ✅ Done |
 | 2. `mine_strategies` | Test thousands of strategy and parameter combinations automatically | ✅ Done |
 | 3. `retest_funnel` | Re-test the best ones on data they have never seen, to filter out luck | ✅ Done |
-| 4. `portfolio_run` | Combine the survivors into a portfolio | 🔜 Next |
-| 5. `deploy_paper` | Run live with fake money (paper trading) | Planned |
+| 4. `portfolio_run` | Combine the survivors into a portfolio | ✅ Done |
+| 5. `deploy_paper` | Run live with fake money (paper trading) | 🔜 Next |
 | 6. `exec_status` | Trade for real, with hard loss limits | Planned |
 
 ## Stage 1: what's inside
@@ -134,9 +134,20 @@ What the numbers say:
 - **Training scores shrink on new data.** The survivors kept 33% and 19% of their training score. That decay is normal, and it is the reason this stage exists.
 - **A caveat on luck.** With 10 candidates, the chance that at least one beats 99% of the random bots by pure luck is roughly 1 in 10. A good sign, not proof, so the next stages use fake money before any real money.
 
+## Stage 4: portfolio
+
+- **From survivors to ideas** (`robo/carteira.py`): survivors whose daily results move together (correlation ≥ 0.70, configurable) are the same idea with slightly different numbers, so only one stays: the one with the best robust score in training, so the choice does not depend on the hold-out period.
+- **Each idea on every coin**: the same rule, with the same numbers (nothing re-tuned), is tested on every pair in `config.py` over the hold-out period, against buy & hold and the same random bots as stage 3. If it only works on the coin it was picked on, luck becomes a likelier explanation. Its training result on each coin is shown too, computed exactly as stage 2 does.
+- **Equal-weight portfolio**: the capital is split equally across every idea × coin combination (the "slices"), each one a separate account with no rebalancing. No coin is added or dropped by looking at hold-out results, so the portfolio is not cherry-picked.
+- **Two benchmarks**: the same money all in the best survivor, and buy & hold of the same coins with the same split.
+- **Report** (`robo/relatorio_etapa4.py`): the three accounts side by side (return, annual return, max drawdown, score, worst month, months up, time invested), their equity and drawdown curves, the idea on each coin, what each slice added or lost, a monthly heatmap, a correlation matrix and a section per slice with its trades. The portfolio is saved to `resultados/carteira_etapa4.json` for stage 5.
+- **A caveat the report prints**: stage 3 already used the hold-out period to pick the survivors, so for the coin each one was picked on, that period is no longer a surprise test and its result there is optimistic. On the other coins the rule is tested for the first time. The real test is stage 5, on data that does not exist yet.
+
+Results of the first run on real data: coming soon.
+
 ## How to run
 
-**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2 or 3). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser.
+**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3 or 4). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser.
 
 **Mac / Linux:** `sh rodar_mac_linux.sh`
 
@@ -144,7 +155,7 @@ Everything you would want to change (pairs, candle size, dates, costs, strategy 
 
 ## Quality and testing
 
-The project is covered by **76 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
+The project is covered by **94 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
 
 - **Unit tests with hand-computed expectations**: next-open execution, fees, slippage, stop fills, gaps below the stop, positions still open at the end, buy & hold costs.
 - **An independent re-implementation** of the same rules, cross-checked on random price data.
@@ -153,7 +164,8 @@ The project is covered by **76 automated tests** in [`testes/`](testes), run by 
 - **Indicator checks**: the RSI against a hand-written loop implementation, the breakout against hand-built candles, the trend filter against its own definition, and the robust score against an isolated peak and a plateau.
 - **A fake exchange** that reproduces real API quirks (the candle still forming, per-request limits, newest-first windows, network failures, coins listed after the start date), so the download tests run offline.
 - **Stage 3 checks**: a flat start in the hold-out period, indicators warmed up on past data only, the buy & hold entry candle, random bots that never overlap and are reproducible, and the funnel applied in order.
-- **End-to-end tests** for every stage (download → backtest, mining or funnel → report), including stages 2 and 3 run back to back, plus checks of the data embedded in the reports and of the saved candidates and survivors.
+- **Stage 4 checks**: grouping by correlation (and the threshold that decides it), the training result matching stage 2's mining exactly, the rule reaching every coin with the same numbers, a hand-computed portfolio sum (a slice that starts later keeps its money in cash), a one-slice portfolio equal to the slice itself, and the wording in singular and plural.
+- **End-to-end tests** for every stage (download → backtest, mining, funnel or portfolio → report), including stages 2, 3 and 4 run back to back, plus checks of the data embedded in the reports and of the saved candidates, survivors and portfolio.
 
 ```
 python -m pip install -r requirements.txt pytest
@@ -167,14 +179,18 @@ config.py            settings (the only file you need to edit)
 etapa1.py            stage 1: download + backtest + report
 etapa2.py            stage 2: strategy mining on the training period
 etapa3.py            stage 3: retest funnel on the hold-out period
+etapa4.py            stage 4: portfolio of the survivors on the hold-out period
 robo/dados.py        data download (ccxt), cache, offline mode
 robo/estrategias.py  strategies (signals only) and their indicators
 robo/backtest.py     backtest engine, metrics, buy & hold, plain-language takeaways
 robo/mineracao.py    parameter grid, score, robust score, candidate selection
 robo/funil.py        hold-out test, random bots, funnel criteria
+robo/carteira.py     ideas by correlation, each idea on every coin, equal-weight portfolio
+robo/navegador.py    opens the report, and says where it is if the browser stays behind
 robo/relatorio.py    stage 1 HTML report
 robo/relatorio_etapa2.py  stage 2 HTML report
 robo/relatorio_etapa3.py  stage 3 HTML report
+robo/relatorio_etapa4.py  stage 4 HTML report
 testes/              automated tests (pytest)
 ```
 

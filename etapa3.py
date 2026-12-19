@@ -47,7 +47,8 @@ def validar(cfg):
     return regras
 
 
-def obter_velas(cfg, meta, pedidos, pasta_dados, offline, criar_corretora=None):
+def obter_velas(cfg, meta, pedidos, pasta_dados, offline, criar_corretora=None,
+                titulo="1/3  Atualizando os preços até hoje (dados públicos, sem chave de API)..."):
     """Devolve {(par, timeframe): velas} com o histórico todo, atualizado até hoje."""
     # primeiro a mesma corretora da etapa 2, para os preços baterem
     corretoras = [meta["corretora"]] + [c for c in cfg.CORRETORAS if c != meta["corretora"]]
@@ -62,7 +63,7 @@ def obter_velas(cfg, meta, pedidos, pasta_dados, offline, criar_corretora=None):
             velas[(par, timeframe)] = v
         return velas
 
-    print("1/3  Atualizando os preços até hoje (dados públicos, sem chave de API)...")
+    print(titulo)
     pares = list(dict.fromkeys(p for p, _ in pedidos))
     timeframes = list(dict.fromkeys(t for _, t in pedidos))
     extra = {"criar": criar_corretora} if criar_corretora else {}

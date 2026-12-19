@@ -109,3 +109,16 @@ FUNIL = {
 # Quantos robôs aleatórios comparar com cada candidata.
 ROBOS_ALEATORIOS = 300
 
+
+# ================================================================
+#  ETAPA 4 — MONTAR A CARTEIRA
+# ================================================================
+
+# Sobreviventes que sobem e descem juntas contam como uma ideia só (a mesma regra com números parecidos).
+# Mede-se pela correlação dos resultados de cada dia: 1 = sempre juntas, 0 = sem relação.
+# 0.70 = correlação de 0,70 ou mais conta como a mesma ideia.
+CORRELACAO_MESMA_IDEIA = 0.70
+
+# Cada ideia é testada nestes pares com os mesmos números, sem reajustar nada. A carteira divide
+# o dinheiro (o mesmo capital das etapas 2 e 3) igual entre todas as combinações ideia × par.
+PARES_DA_CARTEIRA = PARES
