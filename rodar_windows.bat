@@ -46,7 +46,10 @@ goto :etapa_invalida
 :rodar
 ".venv\Scripts\python.exe" etapa%ETAPA%.py %*
 echo.
-pause
+rem apaga teclas apertadas enquanto o robo rodava; sem isso o pause consome a tecla e a janela fecha sozinha
+powershell -NoProfile -Command "$Host.UI.RawUI.FlushInputBuffer()" >nul 2>nul
+echo  Pronto. Aperte qualquer tecla para fechar esta janela.
+pause >nul
 exit /b 0
 
 :etapa_invalida
