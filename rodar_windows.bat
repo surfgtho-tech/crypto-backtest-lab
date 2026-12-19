@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Robo cripto - Etapa 1
+title Robo cripto
 
 if not exist "etapa1.py" goto :sem_zip
 

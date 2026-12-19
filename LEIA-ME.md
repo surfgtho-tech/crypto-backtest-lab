@@ -51,7 +51,7 @@ Para mudar o que é testado, edite `BUSCA` no `config.py` (cada lista é um par�
 
 ## Etapa 3: re-testar no período guardado (o funil)
 
-1. **Pega as 10 candidatas da etapa 2** e testa cada uma **só nos dados depois de 30/06/2025**, que nenhuma delas viu. A conta começa zerada na primeira vela desse período.
+1. **Pega as 10 candidatas da etapa 2** (se a etapa 2 ainda não rodou nessa pasta, ela roda antes, sozinha) e testa cada uma **só nos dados depois de 30/06/2025**, que nenhuma delas viu. A conta começa zerada na primeira vela desse período.
 2. **Compara com o buy & hold** no mesmo período e com **300 robôs aleatórios** por candidata: robôs que fazem o mesmo número de operações, seguram o mesmo tempo e usam o mesmo stop, mas compram em velas sorteadas. Se a candidata não ganha da maioria deles, a "vantagem" pode ser só o mercado.
 3. **Passa todas pelo funil**: lucrou no período guardado → nota melhor que a do buy & hold → não caiu mais que 35% → fez pelo menos 8 operações → ganhou de pelo menos 80% dos robôs aleatórios. Os critérios ficam em `FUNIL`, no `config.py`.
 4. **Salva as sobreviventes** em `resultados/sobreviventes_etapa3.json` (é o que a etapa 4 vai usar) e gera o relatório `resultados/relatorio_etapa3.html`.
@@ -93,6 +93,6 @@ No Windows, dentro da pasta (Terminal ou Prompt de Comando):
 .venv\Scripts\python -m pytest testes
 ```
 
-No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 73 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, a garantia de que a mineração não usa o período guardado, e o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem).
+No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 74 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, a garantia de que a mineração não usa o período guardado, e o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem).
 
 > **Para quando chegar a hora de operar da Irlanda:** as grandes corretoras na União Europeia tiraram os pares à vista em USDT (regra MiCA). Para testar, USDT é ótimo porque tem o histórico mais longo; para operar, a gente vai usar pares em USDC ou EUR.

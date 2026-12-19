@@ -91,8 +91,12 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, criar_corretora=N
     regras = validar(cfg)
     arquivo = pasta_base / ARQUIVO_CANDIDATAS
     if not arquivo.exists():
-        raise SystemExit("Não achei as candidatas da etapa 2 (resultados/candidatas_etapa2.json).\n"
-                         "Rode a etapa 2 primeiro: rodar_windows.bat e digite 2.")
+        # a etapa 3 depende das candidatas da etapa 2: se ainda não existem, roda a etapa 2 antes
+        print("Ainda não tenho as candidatas da etapa 2 nesta pasta. Vou rodar a etapa 2 primeiro...\n")
+        import etapa2
+
+        etapa2.executar(cfg, pasta_base, offline=offline, abrir=False, criar_corretora=criar_corretora)
+        print()
     meta, candidatas = funil.carregar_candidatas(arquivo)
     if not candidatas:
         raise SystemExit("A etapa 2 não deixou nenhuma candidata: não há o que re-testar.")

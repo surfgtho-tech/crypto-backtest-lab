@@ -7,7 +7,7 @@ import pytest
 
 import etapa2
 import etapa3
-from test_etapa2 import configuracao_etapa2, corretora  # noqa: F401  (a fixture vem junto)
+from test_etapa2 import configuracao_etapa2
 
 REGRAS = {"lucrar": True, "ganhar_do_buy_hold": True, "queda_maxima": 0.35, "minimo_operacoes": 3,
           "melhor_que_acaso": 0.8}
@@ -19,14 +19,14 @@ def configuracao_etapa3(**mudancas):
     return configuracao_etapa2(**base)
 
 
-def minerar_antes(tmp_path, corretora):  # noqa: F811
-    etapa2.executar(configuracao_etapa3(), tmp_path, offline=False, abrir=False, criar_corretora=lambda n: corretora)
+def minerar_antes(tmp_path, corretora_4h_1d):
+    etapa2.executar(configuracao_etapa3(), tmp_path, offline=False, abrir=False, criar_corretora=lambda n: corretora_4h_1d)
 
 
-def test_ponta_a_ponta(tmp_path, corretora):  # noqa: F811
-    minerar_antes(tmp_path, corretora)
+def test_ponta_a_ponta(tmp_path, corretora_4h_1d):
+    minerar_antes(tmp_path, corretora_4h_1d)
     resultados, etapas, caminho = etapa3.executar(configuracao_etapa3(), tmp_path, offline=False, abrir=False,
-                                                  criar_corretora=lambda n: corretora)
+                                                  criar_corretora=lambda n: corretora_4h_1d)
     candidatas = json.loads((tmp_path / "resultados" / "candidatas_etapa2.json").read_text(encoding="utf-8"))
     assert len(resultados) == len(candidatas["candidatas"]) > 0
     contagens = [n for _, n in etapas]
@@ -49,23 +49,32 @@ def test_ponta_a_ponta(tmp_path, corretora):  # noqa: F811
     assert {f"C{k}" for k in range(1, len(resultados) + 1)} <= set(dados)
 
 
-def test_offline_da_o_mesmo_resultado(tmp_path, corretora):  # noqa: F811
-    minerar_antes(tmp_path, corretora)
+def test_offline_da_o_mesmo_resultado(tmp_path, corretora_4h_1d):
+    minerar_antes(tmp_path, corretora_4h_1d)
     online, _, _ = etapa3.executar(configuracao_etapa3(), tmp_path, offline=False, abrir=False,
-                                   criar_corretora=lambda n: corretora)
+                                   criar_corretora=lambda n: corretora_4h_1d)
     offline, _, _ = etapa3.executar(configuracao_etapa3(), tmp_path, offline=True, abrir=False)
     assert [r["m"]["final"] for r in online] == [r["m"]["final"] for r in offline]
     assert [r["acaso"] for r in online] == [r["acaso"] for r in offline]
 
 
-def test_sem_etapa2_explica_o_que_fazer(tmp_path):
+def test_sem_candidatas_roda_a_etapa2_antes(tmp_path, corretora_4h_1d, capsys):
+    resultados, _, _ = etapa3.executar(configuracao_etapa3(), tmp_path, offline=False, abrir=False,
+                                       criar_corretora=lambda n: corretora_4h_1d)
+    assert "Vou rodar a etapa 2 primeiro" in capsys.readouterr().out
+    assert (tmp_path / "resultados" / "candidatas_etapa2.json").exists()
+    assert (tmp_path / "resultados" / "relatorio_etapa2.html").exists()
+    assert len(resultados) > 0
+
+
+def test_sem_candidatas_e_sem_dados_explica_o_problema(tmp_path):
     with pytest.raises(SystemExit) as erro:
         etapa3.executar(configuracao_etapa3(), tmp_path, offline=True, abrir=False)
-    assert "etapa 2" in str(erro.value)
+    assert "dados" in str(erro.value)
 
 
-def test_usa_o_fim_do_treino_da_etapa2_mesmo_se_o_config_mudar(tmp_path, corretora, capsys):  # noqa: F811
-    minerar_antes(tmp_path, corretora)
+def test_usa_o_fim_do_treino_da_etapa2_mesmo_se_o_config_mudar(tmp_path, corretora_4h_1d, capsys):
+    minerar_antes(tmp_path, corretora_4h_1d)
     resultados, _, _ = etapa3.executar(configuracao_etapa3(FIM_DO_TREINO="2025-06-30"), tmp_path, offline=True,
                                        abrir=False)
     assert "Vou usar 2024-12-31" in capsys.readouterr().out

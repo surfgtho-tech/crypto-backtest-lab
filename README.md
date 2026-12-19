@@ -115,7 +115,7 @@ Everything you would want to change (pairs, candle size, dates, costs, strategy 
 
 ## Quality and testing
 
-The project is covered by **73 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
+The project is covered by **74 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
 
 - **Unit tests with hand-computed expectations**: next-open execution, fees, slippage, stop fills, gaps below the stop, positions still open at the end, buy & hold costs.
 - **An independent re-implementation** of the same rules, cross-checked on random price data.
