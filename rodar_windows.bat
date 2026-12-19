@@ -1,0 +1,77 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+title Robo cripto - Etapa 1
+
+if not exist "etapa1.py" goto :sem_zip
+
+rem ---- acha o Python: atalho py, PATH ou as pastas padrao de instalacao
+set "PYEXE="
+set "PYARGS="
+call :tentar py -3
+if not defined PYEXE call :tentar "%LOCALAPPDATA%\Programs\Python\Launcher\py.exe" -3
+if not defined PYEXE call :tentar python
+if not defined PYEXE for /d %%D in ("%LOCALAPPDATA%\Programs\Python\Python3*" "%ProgramFiles%\Python3*") do call :tentar "%%~D\python.exe"
+if not defined PYEXE goto :sem_python
+echo Usando o Python: "%PYEXE%" %PYARGS%
+
+rem ---- ambiente do robo na pasta .venv; recria se o Python antigo foi desinstalado
+if exist ".venv\Scripts\python.exe" (
+  ".venv\Scripts\python.exe" --version >nul 2>nul || rmdir /s /q ".venv"
+)
+if not exist ".venv\Scripts\python.exe" (
+  echo Criando o ambiente do robo - so na primeira vez...
+  "%PYEXE%" %PYARGS% -m venv .venv
+  if errorlevel 1 goto :sem_venv
+)
+
+echo Conferindo as bibliotecas - na primeira vez demora 1 a 2 minutos...
+".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r requirements.txt
+if errorlevel 1 goto :sem_bibliotecas
+
+".venv\Scripts\python.exe" etapa1.py %*
+echo.
+pause
+exit /b 0
+
+:tentar
+rem testa um candidato: precisa existir e ser Python 3.10 ou mais novo
+"%~1" %~2 -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)" >nul 2>nul
+if not errorlevel 1 (
+  set "PYEXE=%~1"
+  set "PYARGS=%~2"
+)
+exit /b 0
+
+:sem_zip
+echo.
+echo  Este arquivo precisa estar dentro da pasta do robo, junto com o etapa1.py.
+echo  Extraia o zip primeiro: botao direito no zip, Extrair tudo.
+echo  Depois de dois cliques no rodar_windows.bat da pasta extraida.
+echo.
+pause
+exit /b 1
+
+:sem_python
+echo.
+echo  Nao achei o Python 3.10 ou mais novo neste computador.
+echo   1. Baixe em https://www.python.org/downloads/
+echo   2. No instalador, marque "Add python.exe to PATH" antes de clicar em Install Now.
+echo   3. Depois, de dois cliques neste arquivo de novo.
+echo.
+pause
+exit /b 1
+
+:sem_venv
+echo.
+echo  Nao consegui criar o ambiente do robo. Reinstale o Python e tente de novo.
+echo.
+pause
+exit /b 1
+
+:sem_bibliotecas
+echo.
+echo  Nao consegui instalar as bibliotecas. Confira a internet e tente de novo.
+echo.
+pause
+exit /b 1
