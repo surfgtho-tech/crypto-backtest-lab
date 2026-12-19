@@ -8,6 +8,7 @@
 | 2. `mine_strategies` | Testa milhares de combinações de estratégia automaticamente | ✅ Pronta |
 | 3. `retest_funnel` | Testa as melhores em dados que elas nunca viram, para descartar sorte | ✅ Pronta |
 | 4. `portfolio_run` | Junta as que sobreviverem numa carteira | ✅ Pronta |
+| 4b. Filtros | Testa freios de sentimento e macro nessa carteira | ✅ Pronta |
 | 5. `deploy_paper` | Roda ao vivo com dinheiro de mentira (paper trading) | Próxima |
 | 6. `exec_status` | Opera de verdade, com limites rígidos de perda | Depois |
 
@@ -15,7 +16,7 @@
 
 1. **Instale o Python** (só uma vez): baixe em <https://www.python.org/downloads/>, abra o instalador e **marque "Add python.exe to PATH"** antes de clicar em *Install Now*.
 2. **Extraia o zip** numa pasta, por exemplo `Documentos\robo` (botão direito no zip → *Extrair tudo*).
-3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3** ou **4**).
+3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3**, **4** ou **4b**).
    - Na primeira vez ele prepara tudo (1 a 2 minutos) e depois baixa os preços (mais 1 a 3 minutos).
    - No fim, o relatório abre sozinho no navegador. Se ele não aparecer na frente, procure o navegador na barra de tarefas (ou dê dois cliques no arquivo do relatório, dentro da pasta `resultados`).
    - Se aparecer "O Windows protegeu o computador", clique em *Mais informações* → *Executar assim mesmo*. É o aviso padrão para arquivos baixados da internet.
@@ -69,13 +70,30 @@ Um cuidado que o próprio relatório mostra: a etapa 3 usou o período guardado 
 
 Para mudar o que a etapa 4 faz, edite `CORRELACAO_MESMA_IDEIA` e `PARES_DA_CARTEIRA` no `config.py`.
 
+## Etapa 4b: filtros de sentimento e macro
+
+Testa 4 freios na carteira da etapa 4. Cada um só pode **cancelar** uma compra, nunca criar uma, e a venda continua igual:
+
+1. **Não compra com ganância extrema:** índice de Medo e Ganância acima de 75.
+2. **Não compra com medo extremo:** índice abaixo de 25.
+3. **Só compra com o bitcoin em alta:** o BTC fechou o dia acima da média de 200 dias.
+4. **Só compra com a Nasdaq em alta:** a bolsa americana fechou acima da média de 200 pregões.
+
+O índice vem da alternative.me e a Nasdaq vem do FRED (o banco de dados do Federal Reserve de St. Louis). As duas fontes são grátis e não pedem chave. Os dados ficam guardados na pasta `dados`, então a etapa também roda sem internet. Para o robô não olhar o futuro, o valor de um dia só vale a partir da meia-noite (UTC) do dia seguinte.
+
+Um filtro só passa se fizer três coisas: melhorar a nota da carteira no treino, melhorar no período guardado e ganhar de 80% de 200 **filtros de mentira**. Filtro de mentira é o mesmo filtro deslocado no tempo: bloqueia a mesma quantidade de dias, só que nos dias errados. Se o de verdade não ganha deles, foi sorte de calendário.
+
+Dos que passarem, o de melhor nota no período guardado fica salvo em `resultados/filtros_etapa4b.json` para a etapa 5. Se nenhum passar, a etapa 5 roda sem filtro. Se a etapa 4 ainda não rodou na pasta, ela roda antes, sozinha.
+
+Para mudar os números, edite `GANANCIA_EXTREMA`, `MEDO_EXTREMO`, `MEDIA_DA_TENDENCIA`, `FILTROS_DE_MENTIRA` e `FILTRO_MELHOR_QUE_ACASO` no `config.py`.
+
 ## Onde fica cada coisa
 
 | Arquivo ou pasta | O que é |
 |---|---|
 | `config.py` | as configurações (o único arquivo que você precisa mexer) |
-| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py` | os programas de cada etapa |
-| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, e os relatórios |
+| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py`, `etapa4b.py` | os programas de cada etapa |
+| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, `contexto.py` (sentimento e Nasdaq), `filtros.py`, e os relatórios |
 | `dados/` | os preços baixados, em CSV (abre no Excel) |
 | `resultados/` | relatórios, operações de cada par, a tabela com todas as combinações da mineração, as candidatas, as sobreviventes e a carteira |
 | `testes/` | testes automáticos que conferem as contas |
@@ -104,6 +122,6 @@ No Windows, dentro da pasta (Terminal ou Prompt de Comando):
 .venv\Scripts\python -m pytest testes
 ```
 
-No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 94 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, a garantia de que a mineração não usa o período guardado, o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem) e a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão).
+No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 120 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, a garantia de que a mineração não usa o período guardado, o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem) a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão) e os filtros da etapa 4b (nenhum valor usado antes de ser publicado, filtros que só cancelam compras e filtros de mentira que bloqueiam a mesma quantidade de dias).
 
 > **Para quando chegar a hora de operar da Irlanda:** as grandes corretoras na União Europeia tiraram os pares à vista em USDT (regra MiCA). Para testar, USDT é ótimo porque tem o histórico mais longo; para operar, a gente vai usar pares em USDC ou EUR.

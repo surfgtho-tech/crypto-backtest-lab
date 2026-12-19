@@ -60,13 +60,14 @@ def _dados_curvas(ts, eq, bh):
     }
 
 
-def _dados_linhas(ts, series, formato="moeda", topo_zero=False, altura=None):
+def _dados_linhas(ts, series, formato="moeda", topo_zero=False, altura=None, faixa=None):
     """Várias linhas no mesmo gráfico. series: [(nome, cor, valores, com_area)], na ordem de desenho
-    (a última fica por cima e aparece primeiro na dica)."""
+    (a última fica por cima e aparece primeiro na dica). faixa=(mínimo, máximo) fixa o eixo vertical."""
     ts = np.asarray(ts)
     valores = [np.asarray(v, dtype=float) for _, _, v, _ in series]
     i = _indices_reduzidos(len(ts), valores)
     return {**_tempos(ts[i]), "formato": formato, "topoZero": bool(topo_zero), "altura": altura,
+            "faixa": list(faixa) if faixa else None,
             "s": [{"n": nome, "c": cor, "v": _lista(v[i]), "area": bool(area)}
                   for (nome, cor, _, area), v in zip(series, valores)]}
 
@@ -624,7 +625,8 @@ JS = r"""
     let min = Infinity, max = -Infinity;
     for (const s of cfg.series) for (const v of s.v) { if (v == null) continue; if (v < min) min = v; if (v > max) max = v; }
     for (const mk of cfg.marcas || []) { if (mk.p < min) min = mk.p; if (mk.p > max) max = mk.p; }
-    if (cfg.topoZero) { max = 0; min = Math.min(min, -0.01); min -= (max - min) * 0.04; }
+    if (cfg.faixa) { min = cfg.faixa[0]; max = cfg.faixa[1]; }
+    else if (cfg.topoZero) { max = 0; min = Math.min(min, -0.01); min -= (max - min) * 0.04; }
     else { const folga = (max - min) * 0.06 || Math.abs(max) * 0.05 || 1; min -= folga; max += folga; }
     const { ticks, passo } = ticksY(min, max, H < 230 ? 4 : 5);
     min = ticks[0]; max = ticks[ticks.length - 1];
@@ -778,9 +780,11 @@ JS = r"""
       const L = d[fig.dataset.parte];
       if (!L) continue;
       const emPct = L.formato === "pct";
+      const fmtDica = emPct ? fmt.pct : L.formato === "numero" ? fmt.preco : fmt.moeda;
       cfg = { t: L.t, dataFmt: dataBR, eixo: emPct ? () => fmt.eixoPct : (passo, maior) => fmt.eixoMoeda(maior),
         ordemDica: L.s.map((_, k) => L.s.length - 1 - k), topoZero: !!L.topoZero, altura: L.altura || undefined,
-        series: L.s.map((s) => ({ v: s.v, cor: s.c, nome: s.n, fmt: emPct ? fmt.pct : fmt.moeda, area: !!s.area })) };
+        faixa: L.faixa || undefined,
+        series: L.s.map((s) => ({ v: s.v, cor: s.c, nome: s.n, fmt: fmtDica, area: !!s.area })) };
     }
     if (!cfg) continue;
     cfg.rotulo = titulo + ". Passe o mouse ou use as setas do teclado para ver os valores. Os mesmos dados estão na opção Ver como tabela.";

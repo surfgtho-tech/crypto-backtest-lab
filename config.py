@@ -122,3 +122,22 @@ CORRELACAO_MESMA_IDEIA = 0.70
 # Cada ideia é testada nestes pares com os mesmos números, sem reajustar nada. A carteira divide
 # o dinheiro (o mesmo capital das etapas 2 e 3) igual entre todas as combinações ideia × par.
 PARES_DA_CARTEIRA = PARES
+
+
+# ================================================================
+#  ETAPA 4b — FILTROS DE SENTIMENTO E MACRO
+# ================================================================
+
+# Cada filtro só pode CANCELAR uma compra (nunca cria uma); a venda continua igual.
+# Índice de Medo e Ganância, de 0 a 100: acima de GANANCIA_EXTREMA o filtro "ganância" não deixa
+# comprar; abaixo de MEDO_EXTREMO, o filtro "medo" não deixa.
+GANANCIA_EXTREMA = 75
+MEDO_EXTREMO = 25
+
+# Dias da média que diz se o bitcoin e a Nasdaq estão em alta (200 é o mais usado).
+MEDIA_DA_TENDENCIA = 200
+
+# Cada filtro é comparado com filtros de mentira: ele mesmo, deslocado no tempo. Para passar,
+# precisa ganhar de FILTRO_MELHOR_QUE_ACASO deles (0.80 = de 80%).
+FILTROS_DE_MENTIRA = 200
+FILTRO_MELHOR_QUE_ACASO = 0.80

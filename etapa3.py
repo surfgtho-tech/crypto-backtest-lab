@@ -49,30 +49,38 @@ def validar(cfg):
 
 def obter_velas(cfg, meta, pedidos, pasta_dados, offline, criar_corretora=None,
                 titulo="1/3  Atualizando os preços até hoje (dados públicos, sem chave de API)..."):
-    """Devolve {(par, timeframe): velas} com o histórico todo, atualizado até hoje."""
+    """Devolve {pedido: velas} com o histórico todo, atualizado até hoje.
+
+    Cada pedido é (par, timeframe), que começa na data inicial da etapa 2, ou
+    (par, timeframe, data_inicial), para começar em outra data.
+    """
     # primeiro a mesma corretora da etapa 2, para os preços baterem
     corretoras = [meta["corretora"]] + [c for c in cfg.CORRETORAS if c != meta["corretora"]]
     velas = {}
     if offline:
         print("Modo offline: usando os dados que já estão na pasta dados/")
-        for par, timeframe in pedidos:
-            _, v = dados.ler_salvo(corretoras, par, timeframe, meta["data_inicial"], pasta_dados)
+        for pedido in pedidos:
+            par, timeframe = pedido[0], pedido[1]
+            desde = pedido[2] if len(pedido) > 2 else meta["data_inicial"]
+            _, v = dados.ler_salvo(corretoras, par, timeframe, desde, pasta_dados)
             if v is None:
                 print(f"  - {par} {timeframe}: não achei dados salvos, vou pular.")
                 continue
-            velas[(par, timeframe)] = v
+            velas[pedido] = v
         return velas
 
     print(titulo)
-    pares = list(dict.fromkeys(p for p, _ in pedidos))
-    timeframes = list(dict.fromkeys(t for _, t in pedidos))
+    pares = list(dict.fromkeys(p[0] for p in pedidos))
+    timeframes = list(dict.fromkeys(p[1] for p in pedidos))
     extra = {"criar": criar_corretora} if criar_corretora else {}
     ex, disponiveis = dados.conectar(corretoras, pares, timeframes, **extra)
     if ex.id != meta["corretora"]:
         print(f"  Aviso: a etapa 2 usou a {meta['corretora']}; agora vou usar a {ex.id}.")
-    for par, timeframe in pedidos:
+    for pedido in pedidos:
+        par, timeframe = pedido[0], pedido[1]
+        desde = pedido[2] if len(pedido) > 2 else meta["data_inicial"]
         if par in disponiveis:
-            velas[(par, timeframe)] = dados.data_download(ex, par, timeframe, meta["data_inicial"], pasta_dados)
+            velas[pedido] = dados.data_download(ex, par, timeframe, desde, pasta_dados)
     return velas
 
 

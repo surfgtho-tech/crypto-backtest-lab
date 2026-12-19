@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/surfgtho-tech/crypto-backtest-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/surfgtho-tech/crypto-backtest-lab/actions/workflows/tests.yml)
 
-A hands-on lab for building and **honestly testing** crypto trading strategies in Python, one stage at a time: from downloading market data to mining, validating and combining strategies into a portfolio.
+A hands-on lab for building and **honestly testing** crypto trading strategies in Python, one stage at a time: from downloading market data to mining, validating and combining strategies into a portfolio, then testing sentiment and macro filters on it.
 
 > **Educational project.** It only reads public market data and simulates trades. No real money, no exchange account and no API keys are used. Nothing here is financial advice.
 
@@ -16,6 +16,7 @@ A hands-on lab for building and **honestly testing** crypto trading strategies i
 | 2. `mine_strategies` | Test thousands of strategy and parameter combinations automatically | ✅ Done |
 | 3. `retest_funnel` | Re-test the best ones on data they have never seen, to filter out luck | ✅ Done |
 | 4. `portfolio_run` | Combine the survivors into a portfolio | ✅ Done |
+| 4b. Context filters | Test sentiment and macro brakes on that portfolio | ✅ Done |
 | 5. `deploy_paper` | Run live with fake money (paper trading) | 🔜 Next |
 | 6. `exec_status` | Trade for real, with hard loss limits | Planned |
 
@@ -145,9 +146,28 @@ What the numbers say:
 
 Results of the first run on real data: coming soon.
 
+## Stage 4b: sentiment and macro filters
+
+Four brakes are tested on the stage 4 portfolio. Each one can only **cancel** a buy, never create one, and selling stays the same:
+
+| Filter | Data | Blocks a buy when |
+|---|---|---|
+| Extreme greed | [Crypto Fear & Greed Index](https://alternative.me/crypto/fear-and-greed-index/) (alternative.me, daily since 2018) | the index is above 75 |
+| Extreme fear | same index | the index is below 25 |
+| Bitcoin trend | BTC daily candles from the same exchange | BTC closed at or below its 200-day average |
+| Nasdaq trend | [NASDAQCOM](https://fred.stlouisfed.org/series/NASDAQCOM) from FRED (St. Louis Fed) | the Nasdaq closed at or below its 200-session average |
+
+- **No look-ahead** (`robo/contexto.py`): a daily value only counts from 00:00 UTC of the next day, so a 4h decision never uses a Nasdaq close or an index value that was not public yet. Both sources are free, need no API key, are cached in `dados/` and also work offline.
+- **Three tests to pass** (`robo/filtros.py`): the filter must raise the portfolio score in training **and** in the hold-out period, and beat 80% of 200 **fake filters**: the same filter's on/off sequence rotated in time inside the hold-out period, which blocks the same number of days, just on the wrong days. If the real filter does not beat them, its effect was calendar luck.
+- **One choice for stage 5**: among the filters that pass, the one with the best hold-out score is saved in `resultados/filtros_etapa4b.json`; if none passes, stage 5 runs the rule with no filter.
+- **Report** (`robo/relatorio_etapa4b.py`): every filter side by side (days blocked, training and hold-out scores, result, drawdown, placebo percentile, verdict), the portfolio with each filter in both periods, and a section per filter with its checks, each coin with and without it, and the data it reads (index with its limit, or price with its average).
+- **Caveats the report prints**: the hold-out period was already used by stage 3, so it is no longer a surprise test, and with 4 filters tried one can pass by luck. The final test is stage 5.
+
+Results of the first run on real data: coming soon.
+
 ## How to run
 
-**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3 or 4). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser.
+**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3, 4 or 4b). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser.
 
 **Mac / Linux:** `sh rodar_mac_linux.sh`
 
@@ -155,7 +175,7 @@ Everything you would want to change (pairs, candle size, dates, costs, strategy 
 
 ## Quality and testing
 
-The project is covered by **94 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
+The project is covered by **120 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
 
 - **Unit tests with hand-computed expectations**: next-open execution, fees, slippage, stop fills, gaps below the stop, positions still open at the end, buy & hold costs.
 - **An independent re-implementation** of the same rules, cross-checked on random price data.
@@ -165,7 +185,8 @@ The project is covered by **94 automated tests** in [`testes/`](testes), run by 
 - **A fake exchange** that reproduces real API quirks (the candle still forming, per-request limits, newest-first windows, network failures, coins listed after the start date), so the download tests run offline.
 - **Stage 3 checks**: a flat start in the hold-out period, indicators warmed up on past data only, the buy & hold entry candle, random bots that never overlap and are reproducible, and the funnel applied in order.
 - **Stage 4 checks**: grouping by correlation (and the threshold that decides it), the training result matching stage 2's mining exactly, the rule reaching every coin with the same numbers, a hand-computed portfolio sum (a slice that starts later keeps its money in cash), a one-slice portfolio equal to the slice itself, and the wording in singular and plural.
-- **End-to-end tests** for every stage (download → backtest, mining, funnel or portfolio → report), including stages 2, 3 and 4 run back to back, plus checks of the data embedded in the reports and of the saved candidates, survivors and portfolio.
+- **Stage 4b checks**: parsing both data sources as they really answer (including FRED's missing days), a daily value reaching only the decisions after it was published, a filter that always allows changing nothing and one that always blocks leaving no trades, every filtered buy coming from a real signal on an allowed candle, fake filters that keep the number of blocked days, and results matching stages 2 and 3 exactly when no filter is on.
+- **End-to-end tests** for every stage (download → backtest, mining, funnel, portfolio or filters → report), including stages 2, 3, 4 and 4b run back to back, a data source that is down, plus checks of the data embedded in the reports and of the saved candidates, survivors, portfolio and filters.
 
 ```
 python -m pip install -r requirements.txt pytest
@@ -180,17 +201,21 @@ etapa1.py            stage 1: download + backtest + report
 etapa2.py            stage 2: strategy mining on the training period
 etapa3.py            stage 3: retest funnel on the hold-out period
 etapa4.py            stage 4: portfolio of the survivors on the hold-out period
+etapa4b.py           stage 4b: sentiment and macro filters on the portfolio
 robo/dados.py        data download (ccxt), cache, offline mode
 robo/estrategias.py  strategies (signals only) and their indicators
 robo/backtest.py     backtest engine, metrics, buy & hold, plain-language takeaways
 robo/mineracao.py    parameter grid, score, robust score, candidate selection
 robo/funil.py        hold-out test, random bots, funnel criteria
 robo/carteira.py     ideas by correlation, each idea on every coin, equal-weight portfolio
+robo/contexto.py     Fear & Greed and Nasdaq downloads, cached, with next-day availability
+robo/filtros.py      the 4 filters, backtests with and without them, fake filters, verdict
 robo/navegador.py    opens the report, and says where it is if the browser stays behind
 robo/relatorio.py    stage 1 HTML report
 robo/relatorio_etapa2.py  stage 2 HTML report
 robo/relatorio_etapa3.py  stage 3 HTML report
 robo/relatorio_etapa4.py  stage 4 HTML report
+robo/relatorio_etapa4b.py stage 4b HTML report
 testes/              automated tests (pytest)
 ```
 
