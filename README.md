@@ -59,7 +59,42 @@ Conclusion: not worth real money as it is. Finding out whether a better version 
 - **Candidates for stage 3**: the top 10 by robust score, at most 3 per pair and 2 per strategy type, saved to `resultados/candidatas_etapa2.json`.
 - **Report** (`robo/relatorio_etapa2.py`): a summary per pair and candle size, the candidates, the raw top-20 ranking with isolated-peak warnings, and heatmaps of the EMA grid that show the "terrain" around the best settings.
 
-Results of the first run on real data: coming soon.
+### Stage 2: first results (real data)
+
+Binance, training period 1 Jan 2023 → 30 Jun 2025. Everything after that is held out, untouched, for stage 3.
+
+| | |
+|---|---:|
+| Combinations tested | 4,720 |
+| Discarded, fewer than 20 trades | 2,625 |
+| Profitable (of the 2,095 valid ones) | 1,744 (83%) |
+| Better risk-adjusted score than buy & hold | 403 (19%) |
+| Higher raw return than buy & hold | 256 (12%) |
+
+What the numbers say:
+
+- **A bull market flatters everything.** Buy & hold made +546% on BTC and +1,448% on SOL in this window, so 83% of the combinations made money, but few beat simply holding. **Not a single combination beat buy & hold on BTC.**
+- **Beating buy & hold is easier where buy & hold was bad.** DOGE, with deep drawdowns, accounts for 256 of the 403 combinations above buy & hold.
+- **The EMA crossover dominates:** 372 of the 403, and the 4 best candidates all use the 200-candle trend filter on 4h candles.
+- **Daily candles are too slow for a 2.5-year window:** 94% of the daily combinations made fewer than 20 trades.
+- **None of the top 20 raw scores is an isolated peak.** The best settings sit on plateaus: a good sign, but not proof.
+
+The 10 candidates sent to stage 3 (score = annual return ÷ max drawdown, robust score = median with the grid neighbours):
+
+| # | Pair | Candles | Strategy | Robust score | Score | Buy & hold score | Return | Buy & hold | Max drawdown | Trades |
+|---:|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | SOL/USDT | 4h | EMA 15/50 + 200 trend filter, 5% stop | 4.21 | 5.53 | 3.02 | +852.9% | +1,448.1% | −26.5% | 31 |
+| 2 | SOL/USDT | 4h | EMA 10/50 + 200 trend filter, 5% stop | 4.00 | 4.76 | 3.02 | +762.5% | +1,448.1% | −28.8% | 37 |
+| 3 | DOGE/USDT | 4h | EMA 10/20 + 200 trend filter, 8% stop | 3.04 | 3.59 | 0.57 | +549.8% | +134.5% | −31.1% | 49 |
+| 4 | DOGE/USDT | 4h | EMA 10/30 + 200 trend filter, 12% stop | 2.92 | 2.92 | 0.57 | +482.1% | +134.5% | −35.1% | 37 |
+| 5 | SOL/USDT | 1d | Breakout 10/5, 8% stop | 2.41 | 1.73 | 3.35 | +276.3% | +1,448.1% | −40.4% | 28 |
+| 6 | BTC/USDT | 4h | EMA 15/150, 5% stop | 2.38 | 2.25 | 3.63 | +229.1% | +545.8% | −27.2% | 25 |
+| 7 | BTC/USDT | 1d | RSI 7: buy < 30, sell > 50, no stop | 2.35 | 2.45 | 3.96 | +97.4% | +545.8% | −12.8% | 20 |
+| 8 | BTC/USDT | 1d | RSI 7: buy < 30, sell > 60, 8% stop | 2.31 | 2.26 | 3.96 | +135.4% | +545.8% | −18.2% | 24 |
+| 9 | BNB/USDT | 4h | RSI 21: buy < 35, sell > 70, 12% stop | 1.34 | 1.63 | 1.16 | +156.5% | +165.9% | −28.2% | 23 |
+| 10 | BNB/USDT | 4h | RSI 21: buy < 35, sell > 60, 12% stop | 1.19 | 1.48 | 1.16 | +120.8% | +165.9% | −25.2% | 32 |
+
+Only 6 of the 10 beat buy & hold's score even in training; the BTC ones and the SOL breakout are there because their neighbourhoods are solid, not because they beat holding. Stage 3 will show which of them survive on data they have never seen.
 
 ## How to run
 
