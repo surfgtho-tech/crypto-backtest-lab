@@ -103,7 +103,36 @@ Only 6 of the 10 beat buy & hold's score even in training; the BTC ones and the 
 - **The funnel**, configurable in `config.py`: profitable in the hold-out period → better risk-adjusted score than buy & hold → max drawdown within 35% → at least 8 trades → beats at least 80% of the random bots. The survivors are saved to `resultados/sobreviventes_etapa3.json` for stage 4.
 - **Report** (`robo/relatorio_etapa3.py`): the funnel counts, a training vs hold-out table (including how much of its training score each candidate kept) and a section per candidate with every criterion, its equity and drawdown curves and its trades.
 
-Results of the first run on real data: coming soon.
+### Stage 3: first results (real data)
+
+Hold-out period: 1 Jul 2025 → 19 Dec 2026, about 18 months that no candidate had seen. It turned out to be a bear market: buy & hold lost between 30.8% (BNB) and 69.6% (DOGE).
+
+Funnel: **10 → 2 → 2 → 2 → 2 → 2**. Only 2 candidates made money, and those 2 passed every other test too.
+
+| # | Pair | Candles | Strategy | Score: training → hold-out | Return | Buy & hold | Max drawdown | Trades | Beat random bots | Verdict |
+|---:|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| 1 | SOL/USDT | 4h | EMA 15/50 + 200 trend filter, 5% stop | 5.53 → 1.82 | +63.7% | −61.2% | −21.9% | 10 | 99% | ✅ Survived |
+| 2 | SOL/USDT | 4h | EMA 10/50 + 200 trend filter, 5% stop | 4.76 → 0.88 | +38.4% | −61.2% | −28.1% | 18 | 97% | ✅ Survived |
+| 3 | DOGE/USDT | 4h | EMA 10/20 + 200 trend filter, 8% stop | 3.59 → −0.45 | −33.0% | −69.6% | −52.8% | 21 | 29% | ❌ Lost money |
+| 4 | DOGE/USDT | 4h | EMA 10/30 + 200 trend filter, 12% stop | 2.92 → −0.58 | −37.6% | −69.6% | −47.0% | 18 | 24% | ❌ Lost money |
+| 5 | SOL/USDT | 1d | Breakout 10/5, 8% stop | 1.73 → −0.35 | −25.3% | −62.8% | −51.8% | 14 | 36% | ❌ Lost money |
+| 6 | BTC/USDT | 4h | EMA 15/150, 5% stop | 2.25 → −0.30 | −14.2% | −56.0% | −33.3% | 16 | 57% | ❌ Lost money |
+| 7 | BTC/USDT | 1d | RSI 7: buy < 30, sell > 50, no stop | 2.45 → −0.66 | −52.6% | −57.4% | −60.9% | 12 | 7% | ❌ Lost money |
+| 8 | BTC/USDT | 1d | RSI 7: buy < 30, sell > 60, 8% stop | 2.26 → −0.66 | −55.2% | −57.4% | −64.2% | 24 | 1% | ❌ Lost money |
+| 9 | BNB/USDT | 4h | RSI 21: buy < 35, sell > 70, 12% stop | 1.63 → −0.58 | −47.3% | −30.8% | −61.4% | 15 | 1% | ❌ Lost money |
+| 10 | BNB/USDT | 4h | RSI 21: buy < 35, sell > 60, 12% stop | 1.48 → −0.65 | −49.5% | −30.8% | −57.1% | 17 | 3% | ❌ Lost money |
+
+All 8 rejected candidates lost money; 7 of them also fell more than 35% from their peak, and none came near the 80% bar against the random bots (the best managed 57%).
+
+What the numbers say:
+
+- **Only one idea survived, not two.** Both survivors are the same SOL 4h trend-following rule with a different fast EMA, and they share their biggest trades (same entries on 6 Jul 2025 and 17 Aug 2026, same stop on 25 Aug 2025).
+- **Staying out was most of the defence.** The 200-candle trend filter kept #1 in the market only 20% of the time, and fully out for 162 days (9 Oct 2025 → 21 Mar 2026) while SOL fell from about 219 to about 90 USDT.
+- **But the timing mattered too.** The random bots spend the same time in the market, with the same stop, and #1 beat 99% of them: its entries were better than chance, not just its exposure.
+- **The profit rests on a few trades.** #1 won 5 of its 10 trades; its best one (17 Aug → 10 Sep 2026, +32.7%) made 58% of the profit, and its two best made 88%. For #2, the two best trades made 123% of its profit, so the other 16 lost money together.
+- **Buying dips was the worst idea in a falling market.** The four RSI candidates lost 47–55% and beat only 1–7% of the random bots, so their entries were worse than random. The BNB ones lost more than simply holding BNB.
+- **Training scores shrink on new data.** The survivors kept 33% and 19% of their training score. That decay is normal, and it is the reason this stage exists.
+- **A caveat on luck.** With 10 candidates, the chance that at least one beats 99% of the random bots by pure luck is roughly 1 in 10. A good sign, not proof, so the next stages use fake money before any real money.
 
 ## How to run
 
