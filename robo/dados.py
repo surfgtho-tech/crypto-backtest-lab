@@ -38,8 +38,11 @@ def criar_corretora(nome):
     return ex
 
 
-def conectar(corretoras, pares, timeframe, criar=criar_corretora):
-    """Tenta cada corretora, em ordem. Devolve (corretora, pares que existem nela)."""
+def conectar(corretoras, pares, timeframes, criar=criar_corretora):
+    """Tenta cada corretora, em ordem. Devolve (corretora, pares que existem nela).
+    `timeframes` pode ser um tamanho de vela ("4h") ou uma lista deles (["4h", "1d"])."""
+    if isinstance(timeframes, str):
+        timeframes = [timeframes]
     for nome in corretoras:
         try:
             ex = criar(nome)
@@ -47,8 +50,9 @@ def conectar(corretoras, pares, timeframe, criar=criar_corretora):
         except Exception as erro:
             print(f"  - {nome}: não respondeu ({type(erro).__name__}). Tentando a próxima...")
             continue
-        if timeframe not in ex.timeframes:
-            print(f"  - {nome}: não tem velas de {timeframe}. Tentando a próxima...")
+        sem_vela = [tf for tf in timeframes if tf not in ex.timeframes]
+        if sem_vela:
+            print(f"  - {nome}: não tem velas de {', '.join(sem_vela)}. Tentando a próxima...")
             continue
         disponiveis = [p for p in pares if p in ex.markets]
         if not disponiveis:

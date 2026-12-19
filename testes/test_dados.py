@@ -15,12 +15,13 @@ class CorretoraFalsa:
     """Imita o ccxt: devolve velas de um histórico inventado, com as manias de uma corretora real."""
 
     def __init__(self, historicos, agora, limite=1000, nome="binance", falhas=0, mais_novas_primeiro=False):
+        # historicos: {"BTC/USDT": velas} (o mesmo para qualquer vela) ou {("BTC/USDT", "1d"): velas}
         self.id = nome
-        self.historicos = {par: lista_ohlcv(df) for par, df in historicos.items()}
+        self.historicos = {chave: lista_ohlcv(df) for chave, df in historicos.items()}
         self.agora = agora
         self.features = {"spot": {"fetchOHLCV": {"limit": limite}}}
         self.timeframes = {"1h": "1h", "4h": "4h", "1d": "1d"}
-        self.markets = {par: {} for par in historicos}
+        self.markets = {(chave if isinstance(chave, str) else chave[0]): {} for chave in historicos}
         self.falhas = falhas
         self.mais_novas_primeiro = mais_novas_primeiro  # como a OKX: corta pelas mais recentes
         self.pedidos = []
@@ -47,8 +48,9 @@ class CorretoraFalsa:
             self.falhas -= 1
             raise ccxt.RequestTimeout("falha de rede simulada")
         ate = params.get("until")
+        historico = self.historicos.get((par, timeframe)) or self.historicos[par]
         # inclui de propósito a vela que ainda está aberta (v[0] <= agora), como as corretoras fazem
-        janela = [v for v in self.historicos[par] if v[0] >= since and (ate is None or v[0] <= ate) and v[0] <= self.agora]
+        janela = [v for v in historico if v[0] >= since and (ate is None or v[0] <= ate) and v[0] <= self.agora]
         return janela[-limit:] if self.mais_novas_primeiro else janela[:limit]
 
 

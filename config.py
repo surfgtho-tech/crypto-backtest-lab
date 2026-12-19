@@ -37,3 +37,55 @@ ESTRATEGIA = {
     "media_lenta": 50,    # quantas velas entram na média lenta
     "stop_loss": 0.08,    # vende se cair 8% abaixo do preço de compra (0 = sem stop)
 }
+# Outras estratégias que a etapa 1 também testa (troque o "nome" e os números):
+#   {"nome": "rompimento", "maxima_de": 20, "minima_de": 10, "stop_loss": 0.08}
+#   {"nome": "rsi_reversao", "periodo": 14, "compra_abaixo": 30, "vende_acima": 60, "stop_loss": 0.08}
+#   {"nome": "cruzamento_medias", "media_rapida": 20, "media_lenta": 50, "filtro_tendencia": 200, "stop_loss": 0.08}
+
+
+# ================================================================
+#  ETAPA 2 — MINERAR ESTRATÉGIAS (testar muitas combinações)
+# ================================================================
+
+# A etapa 2 usa SÓ o período de treino: de DATA_INICIAL até FIM_DO_TREINO.
+# Tudo depois disso fica guardado, sem ninguém olhar, para a etapa 3 conferir
+# se as melhores combinações eram boas de verdade ou só tiveram sorte.
+FIM_DO_TREINO = "2025-06-30"
+
+# Tamanhos de vela testados na mineração.
+TIMEFRAMES_ETAPA2 = ["4h", "1d"]
+
+# As combinações testadas. Cada lista é um parâmetro; o programa testa todas as misturas
+# (as que não fazem sentido, como média rápida maior que a lenta, ficam de fora).
+BUSCA = {
+    # compra quando a média rápida cruza para cima da lenta; vende quando cruza para baixo.
+    # filtro_tendencia 200 = só compra se o preço estiver acima da média de 200 velas (0 = sem filtro)
+    "cruzamento_medias": {
+        "media_rapida": [5, 10, 15, 20, 30, 40, 50],
+        "media_lenta": [20, 30, 50, 75, 100, 150, 200],
+        "filtro_tendencia": [0, 200],
+        "stop_loss": [0, 0.05, 0.08, 0.12],
+    },
+    # compra quando fecha acima da máxima das últimas N velas;
+    # vende quando fecha abaixo da mínima das últimas M velas
+    "rompimento": {
+        "maxima_de": [10, 20, 30, 55],
+        "minima_de": [5, 10, 20],
+        "stop_loss": [0, 0.08, 0.12],
+    },
+    # compra quando o RSI cai abaixo de X (preço "esticado" para baixo);
+    # vende quando o RSI volta para cima de Y
+    "rsi_reversao": {
+        "periodo": [7, 14, 21],
+        "compra_abaixo": [20, 25, 30, 35],
+        "vende_acima": [50, 60, 70],
+        "stop_loss": [0, 0.08, 0.12],
+    },
+}
+
+# Combinação com menos operações que isso no treino é descartada: amostra pequena demais.
+MINIMO_OPERACOES = 20
+
+# Quantas candidatas vão para a etapa 3, e no máximo quantas de um mesmo par.
+CANDIDATAS = 10
+CANDIDATAS_POR_PAR = 3

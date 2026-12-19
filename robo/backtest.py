@@ -54,15 +54,19 @@ def backtest(velas, entrada, saida, capital_inicial=1000.0, taxa=0.001, slippage
     n = len(velas)
     if n < 2:
         raise ValueError("Poucas velas para testar (precisa de pelo menos 2).")
-    abre = velas["open"].to_numpy(dtype=float)
-    minima = velas["low"].to_numpy(dtype=float)
-    fecha = velas["close"].to_numpy(dtype=float)
-    ts = velas["timestamp"].to_numpy(dtype=np.int64)
-    sinal_entrada = np.asarray(entrada, dtype=bool)
-    sinal_saida = np.asarray(saida, dtype=bool)
+    # Listas comuns do Python são bem mais rápidas que arrays numpy num laço vela a vela
+    # (importa na etapa 2, que roda milhares de backtests).
+    fecha_np = velas["close"].to_numpy(dtype=float)
+    ts_np = velas["timestamp"].to_numpy(dtype=np.int64)
+    abre = velas["open"].to_numpy(dtype=float).tolist()
+    minima = velas["low"].to_numpy(dtype=float).tolist()
+    fecha = fecha_np.tolist()
+    ts = ts_np.tolist()
+    sinal_entrada = np.asarray(entrada, dtype=bool).tolist()
+    sinal_saida = np.asarray(saida, dtype=bool).tolist()
 
-    patrimonio = np.empty(n)
-    posicionado = np.zeros(n, dtype=bool)
+    patrimonio = [0.0] * n
+    posicionado = [False] * n
     operacoes = []
     caixa = float(capital_inicial)
     qtd = 0.0
@@ -120,10 +124,11 @@ def backtest(velas, entrada, saida, capital_inicial=1000.0, taxa=0.001, slippage
 
     # Buy & hold: compra na 1ª abertura, segura e vende no último fechamento (mesmos custos).
     qtd_bh = capital_inicial * (1 - taxa) / (abre[0] * (1 + slippage))
-    buy_hold = qtd_bh * fecha
-    buy_hold[-1] = qtd_bh * fecha[-1] * (1 - slippage) * (1 - taxa)
+    buy_hold = qtd_bh * fecha_np
+    buy_hold[-1] = qtd_bh * fecha_np[-1] * (1 - slippage) * (1 - taxa)
 
-    return Resultado(ts, patrimonio, buy_hold, posicionado, operacoes, float(capital_inicial), taxas_total)
+    return Resultado(ts_np, np.array(patrimonio), buy_hold, np.array(posicionado, dtype=bool),
+                     operacoes, float(capital_inicial), taxas_total)
 
 
 def queda_do_topo(valores):

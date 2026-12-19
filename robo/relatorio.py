@@ -39,7 +39,8 @@ def _indices_reduzidos(n, series, baldes=400):
 
 
 def _lista(valores):
-    return [float(f"{float(v):.6g}") for v in valores]
+    """Números com 6 algarismos significativos; valores que não existem (NaN) viram null no JSON."""
+    return [None if v != v else float(f"{float(v):.6g}") for v in (float(x) for x in valores)]
 
 
 def _tempos(ts):
@@ -609,7 +610,7 @@ JS = r"""
     const t = cfg.t, n = t.length;
     if (n < 2) return;
     let min = Infinity, max = -Infinity;
-    for (const s of cfg.series) for (const v of s.v) { if (v < min) min = v; if (v > max) max = v; }
+    for (const s of cfg.series) for (const v of s.v) { if (v == null) continue; if (v < min) min = v; if (v > max) max = v; }
     for (const mk of cfg.marcas || []) { if (mk.p < min) min = mk.p; if (mk.p > max) max = mk.p; }
     if (cfg.topoZero) { max = 0; min = Math.min(min, -0.01); min -= (max - min) * 0.04; }
     else { const folga = (max - min) * 0.06 || Math.abs(max) * 0.05 || 1; min -= folga; max += folga; }
@@ -639,8 +640,13 @@ JS = r"""
     }
     for (const s of cfg.series) {
       const c = cor(s.cor);
-      let d = "";
-      for (let i = 0; i < n; i++) d += (i ? "L" : "M") + X(t[i]).toFixed(1) + "," + Y(s.v[i]).toFixed(1);
+      let d = "", novoTrecho = true;
+      for (let i = 0; i < n; i++) {
+        if (s.v[i] == null) { novoTrecho = true; continue; }  // falta de dado: a linha dá um pulo
+        d += (novoTrecho ? "M" : "L") + X(t[i]).toFixed(1) + "," + Y(s.v[i]).toFixed(1);
+        novoTrecho = false;
+      }
+      if (!d) continue;
       if (s.area) {
         const yb = Y(base).toFixed(1);
         el("path", { d: `${d}L${X(t[n - 1]).toFixed(1)},${yb}L${X(t[0]).toFixed(1)},${yb}Z`, fill: c, "fill-opacity": 0.1, stroke: "none" }, svg);
@@ -682,12 +688,16 @@ JS = r"""
       const cx = X(t[i]);
       mira.setAttribute("x1", cx); mira.setAttribute("x2", cx); mira.setAttribute("visibility", "visible");
       cfg.series.forEach((s, k) => {
+        if (s.v[i] == null) { pontos[k].setAttribute("visibility", "hidden"); return; }
         pontos[k].setAttribute("cx", cx); pontos[k].setAttribute("cy", Y(s.v[i])); pontos[k].setAttribute("visibility", "visible");
       });
       dica.textContent = "";
       const q = document.createElement("div"); q.className = "quando"; q.textContent = cfg.dataFmt(t[i]);
       dica.appendChild(q);
-      for (const k of cfg.ordemDica) { const s = cfg.series[k]; dica.appendChild(linha(s.cor, s.fmt(s.v[i]), s.nome)); }
+      for (const k of cfg.ordemDica) {
+        const s = cfg.series[k];
+        if (s.v[i] != null) dica.appendChild(linha(s.cor, s.fmt(s.v[i]), s.nome));
+      }
       for (const mk of porIndice.get(i) || []) { const [sim, nome] = NOMES[mk.tipo]; dica.appendChild(linha("--serie-1", fmt.preco(mk.p), nome, sim)); }
       dica.style.display = "block";
       const largura = dica.offsetWidth;

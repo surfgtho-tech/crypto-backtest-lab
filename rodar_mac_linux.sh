@@ -1,8 +1,9 @@
 #!/bin/sh
-# Roda a etapa 1 no Mac ou no Linux. No Terminal, dentro desta pasta:  sh rodar_mac_linux.sh
+# Roda o robô no Mac ou no Linux. No Terminal, dentro desta pasta:  sh rodar_mac_linux.sh
 cd "$(dirname "$0")" || exit 1
 
-if [ ! -x .venv/bin/python ]; then
+if [ ! -x .venv/bin/python ] || ! .venv/bin/python --version >/dev/null 2>&1; then
+  rm -rf .venv
   echo "Criando o ambiente do robô (só na primeira vez)..."
   python3 -m venv .venv || {
     echo "Não consegui criar o ambiente. Instale o Python 3: https://www.python.org/downloads/"
@@ -17,4 +18,16 @@ echo "Conferindo as bibliotecas (na primeira vez demora 1 a 2 minutos)..."
   exit 1
 }
 
-.venv/bin/python etapa1.py "$@"
+echo
+echo "Qual etapa você quer rodar?"
+echo "  1 - Etapa 1: baixar os preços e testar a estratégia do config.py"
+echo "  2 - Etapa 2: minerar estratégias (testa milhares de combinações)"
+printf "Digite 1 ou 2 e aperte Enter: "
+read -r ETAPA
+[ -z "$ETAPA" ] && ETAPA=1
+case "$ETAPA" in
+  1|2) ;;
+  *) echo "Essa etapa não existe. Rode de novo e digite 1 ou 2."; exit 1 ;;
+esac
+
+.venv/bin/python "etapa$ETAPA.py" "$@"

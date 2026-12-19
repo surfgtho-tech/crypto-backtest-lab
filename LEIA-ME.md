@@ -1,57 +1,72 @@
-# Robô cripto — Etapa 1: baixar dados e testar uma estratégia
+# Robô cripto — laboratório de estratégias, etapa por etapa
 
-**Nada aqui usa dinheiro de verdade.** O programa só lê preços públicos e faz uma simulação com o passado.
+**Nada aqui usa dinheiro de verdade.** O programa só lê preços públicos e faz simulações com o passado.
 
-## O que ele faz
-
-1. **Baixa o histórico de preços** (`data_download`) de BTC, ETH, SOL, BNB e DOGE, em velas de 4 horas, desde 01/01/2023. São dados públicos: não precisa de conta na corretora nem de chave de API.
-2. **Testa a estratégia vela por vela** (cruzamento de médias, com stop de 8%), cobrando 0,1% de taxa e 0,05% de slippage em cada ordem, como na vida real. O sinal aparece no fechamento de uma vela e a ordem entra na abertura da seguinte, então o robô nunca "vê o futuro".
-3. **Gera um relatório** e abre no navegador: resultado, comparação com o buy & hold, quedas, mês a mês, onde ele comprou e vendeu, e cada operação.
+| Etapa | O que faz | Situação |
+|---|---|---|
+| 1. `data_download` + backtest | Baixa o histórico e testa uma estratégia vela por vela | ✅ Pronta |
+| 2. `mine_strategies` | Testa milhares de combinações de estratégia automaticamente | ✅ Pronta |
+| 3. `retest_funnel` | Testa as melhores em dados que elas nunca viram, para descartar sorte | Próxima |
+| 4. `portfolio_run` | Junta as que sobreviverem numa carteira | Depois |
+| 5. `deploy_paper` | Roda ao vivo com dinheiro de mentira (paper trading) | Depois |
+| 6. `exec_status` | Opera de verdade, com limites rígidos de perda | Depois |
 
 ## Como rodar no Windows
 
 1. **Instale o Python** (só uma vez): baixe em <https://www.python.org/downloads/>, abra o instalador e **marque "Add python.exe to PATH"** antes de clicar em *Install Now*.
-2. **Extraia este zip** numa pasta, por exemplo `Documentos\robo-cripto` (botão direito no zip → *Extrair tudo*).
-3. **Dê dois cliques em `rodar_windows.bat`.**
+2. **Extraia o zip** numa pasta, por exemplo `Documentos\robo` (botão direito no zip → *Extrair tudo*).
+3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1** ou **2**).
    - Na primeira vez ele prepara tudo (1 a 2 minutos) e depois baixa os preços (mais 1 a 3 minutos).
    - No fim, o relatório abre sozinho no navegador.
    - Se aparecer "O Windows protegeu o computador", clique em *Mais informações* → *Executar assim mesmo*. É o aviso padrão para arquivos baixados da internet.
 
-## No Mac ou no Linux
+**No Mac ou no Linux:** abra o Terminal dentro da pasta e rode `sh rodar_mac_linux.sh`.
 
-Abra o Terminal dentro da pasta e rode: `sh rodar_mac_linux.sh`
+**Sem internet**, usando os dados já baixados: no Prompt de Comando, dentro da pasta, rode `rodar_windows.bat --offline` (no Mac ou no Linux: `sh rodar_mac_linux.sh --offline`).
 
-## Mudar o teste
+## Etapa 1: baixar dados e testar uma estratégia
 
-Abra o `config.py` com o Bloco de Notas (botão direito → *Abrir com* → *Bloco de Notas*) e mude o que quiser: pares, tamanho das velas, data inicial, capital, taxas e os números da estratégia. Salve e rode de novo. Os preços já baixados são reaproveitados: ele só baixa o que falta.
+1. **Baixa o histórico de preços** (`data_download`) de BTC, ETH, SOL, BNB e DOGE, em velas de 4 horas, desde 01/01/2023. São dados públicos: não precisa de conta na corretora nem de chave de API.
+2. **Testa a estratégia vela por vela** (cruzamento de médias, com stop de 8%), cobrando 0,1% de taxa e 0,05% de slippage em cada ordem, como na vida real. O sinal aparece no fechamento de uma vela e a ordem entra na abertura da seguinte, então o robô nunca "vê o futuro".
+3. **Gera um relatório** (`resultados/relatorio_etapa1.html`): resultado, comparação com o buy & hold, quedas, mês a mês, onde ele comprou e vendeu, e cada operação.
 
-Ideias para os primeiros testes:
+Para mudar o teste, abra o `config.py` com o Bloco de Notas (botão direito → *Abrir com* → *Bloco de Notas*). Dá para trocar pares, tamanho das velas, data inicial, capital, taxas e a estratégia (tem exemplos das outras estratégias logo abaixo de `ESTRATEGIA`). Salve e rode de novo: os preços já baixados são reaproveitados.
 
-- troque as médias para 10 e 30 e veja o que acontece com o número de operações e com as taxas;
-- troque o `TIMEFRAME` para `"1h"` ou `"1d"`;
-- coloque `"stop_loss": 0` e compare a queda máxima.
+## Etapa 2: minerar estratégias
 
-Sem internet, usando os dados já baixados: no Prompt de Comando, dentro da pasta, rode `rodar_windows.bat --offline` (no Mac ou no Linux: `sh rodar_mac_linux.sh --offline`).
+1. **Testa 4.720 combinações** de uma vez: 3 tipos de estratégia (cruzamento de médias, rompimento e RSI), cada uma com vários números e stops, em 5 pares e 2 tamanhos de vela (4h e 1d). Leva menos de um minuto.
+2. **Usa só o período de treino** (até 30/06/2025). O que vem depois fica **guardado, sem ninguém olhar**, para a etapa 3 conferir se as melhores eram boas de verdade ou só tiveram sorte.
+3. **Dá uma nota para cada combinação**: retorno por ano ÷ queda máxima. Nota 1 = rende por ano o tanto que chegou a cair. E compara com a nota de quem só comprou e segurou.
+4. **Desconfia dos picos isolados.** A *nota robusta* junta a nota da combinação com a das vizinhas (os mesmos números um pouco para cima ou para baixo). Estratégia boa de verdade costuma ter vizinhas boas; nota alta cercada de notas ruins quase sempre é sorte.
+5. **Escolhe as 10 candidatas** para a etapa 3 e gera o relatório (`resultados/relatorio_etapa2.html`).
+
+O que olhar no relatório:
+
+- **Resumo**: quantas combinações lucraram e quantas tiveram nota melhor que o buy & hold, por par e tamanho de vela.
+- **Candidatas**: as que vão para a etapa 3 (ficam salvas em `resultados/candidatas_etapa2.json`).
+- **Ranking sem filtro**: as maiores notas, com o alerta de **pico isolado**. É aqui que dá para ver a armadilha.
+- **Mapas**: cada quadrado é uma combinação de médias. Uma região azul inteira é bom sinal; um quadrado azul sozinho é sorte.
+
+Para mudar o que é testado, edite `BUSCA` no `config.py` (cada lista é um parâmetro; o programa testa todas as misturas). A data que separa o treino do período guardado é `FIM_DO_TREINO`.
 
 ## Onde fica cada coisa
 
 | Arquivo ou pasta | O que é |
 |---|---|
 | `config.py` | as configurações (o único arquivo que você precisa mexer) |
-| `etapa1.py` | o programa principal |
-| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor) e `relatorio.py` |
+| `etapa1.py`, `etapa2.py` | os programas de cada etapa |
+| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, e os relatórios |
 | `dados/` | os preços baixados, em CSV (abre no Excel) |
-| `resultados/relatorio_etapa1.html` | o relatório |
-| `resultados/operacoes_BTCUSDT.csv` | cada operação simulada (um arquivo por par) |
-| `testes/` | testes automáticos que conferem as contas do motor |
+| `resultados/` | relatórios, operações de cada par, a tabela com todas as combinações da mineração e as candidatas |
+| `testes/` | testes automáticos que conferem as contas |
 | `.venv/` | o ambiente do robô, criado na primeira vez (pode ignorar) |
 
-## Como ler o resultado sem se enganar
+## Como ler os resultados sem se enganar
 
 - **Compare sempre com o buy & hold.** Se a estratégia ganhou menos que "só comprar e segurar", o robô não está ajudando.
 - **Olhe a queda máxima, não só o lucro.** Ela mostra quanto a conta chegou a cair no pior momento.
-- **Mais operações = mais taxas.** O relatório mostra quanto as taxas levaram.
-- **Resultado bonito ainda não prova nada.** É fácil achar uma configuração que foi bem no passado por sorte. A etapa 3 existe para testar isso em dados que a estratégia nunca viu.
+- **Mais operações = mais taxas.** Os relatórios mostram quanto as taxas levaram.
+- **Resultado bonito ainda não prova nada.** Quanto mais combinações você testa, mais fácil é achar uma que foi bem no passado por sorte. É por isso que existe a etapa 3.
 
 ## Se der erro
 
@@ -69,15 +84,6 @@ No Windows, dentro da pasta (Terminal ou Prompt de Comando):
 .venv\Scripts\python -m pytest testes
 ```
 
-No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 30 testes que conferem cada regra do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") com contas feitas à mão.
-
-## Próximas etapas
-
-1. ✅ **data_download + backtest** (esta)
-2. **mine_strategies**: testar milhares de combinações de regras automaticamente
-3. **retest_funnel**: testar de novo as melhores em dados que elas nunca viram, para descartar sorte
-4. **portfolio_run**: juntar as que sobreviverem numa carteira
-5. **deploy_paper**: rodar ao vivo com dinheiro de mentira (paper trading)
-6. **exec_status**: operar de verdade, com limites rígidos de perda
+No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 55 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, e a garantia de que a mineração não usa o período guardado.
 
 > **Para quando chegar a hora de operar da Irlanda:** as grandes corretoras na União Europeia tiraram os pares à vista em USDT (regra MiCA). Para testar, USDT é ótimo porque tem o histórico mais longo; para operar, a gente vai usar pares em USDC ou EUR.

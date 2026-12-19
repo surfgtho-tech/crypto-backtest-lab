@@ -29,10 +29,30 @@ echo Conferindo as bibliotecas - na primeira vez demora 1 a 2 minutos...
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r requirements.txt
 if errorlevel 1 goto :sem_bibliotecas
 
-".venv\Scripts\python.exe" etapa1.py %*
+echo.
+echo  Qual etapa voce quer rodar?
+echo    1 - Etapa 1: baixar os precos e testar a estrategia do config.py
+echo    2 - Etapa 2: minerar estrategias - testa milhares de combinacoes
+echo.
+set "ETAPA="
+set /p "ETAPA=Digite 1 ou 2 e aperte Enter: "
+if not defined ETAPA set "ETAPA=1"
+if "%ETAPA%"=="1" goto :rodar
+if "%ETAPA%"=="2" goto :rodar
+goto :etapa_invalida
+
+:rodar
+".venv\Scripts\python.exe" etapa%ETAPA%.py %*
 echo.
 pause
 exit /b 0
+
+:etapa_invalida
+echo.
+echo  Essa etapa nao existe. Rode de novo e digite 1 ou 2.
+echo.
+pause
+exit /b 1
 
 :tentar
 rem testa um candidato: precisa existir e ser Python 3.10 ou mais novo
