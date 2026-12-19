@@ -89,3 +89,23 @@ MINIMO_OPERACOES = 20
 # Quantas candidatas vão para a etapa 3, e no máximo quantas de um mesmo par.
 CANDIDATAS = 10
 CANDIDATAS_POR_PAR = 3
+
+
+# ================================================================
+#  ETAPA 3 — RE-TESTAR NO PERÍODO GUARDADO (o funil)
+# ================================================================
+
+# As candidatas da etapa 2 são testadas só nos dados DEPOIS do fim do treino, que elas nunca viram.
+# Para sobreviver, cada candidata precisa passar em TODOS os critérios ligados abaixo
+# (para desligar um critério, troque o valor por 0 ou False):
+FUNIL = {
+    "lucrar": True,               # terminar o período guardado no lucro
+    "ganhar_do_buy_hold": True,   # nota melhor que a de quem só comprou e segurou no mesmo período
+    "queda_maxima": 0.35,         # não cair mais que 35% a partir do topo
+    "minimo_operacoes": 8,        # pelo menos 8 operações (com menos que isso, pode ser sorte)
+    "melhor_que_acaso": 0.80,     # ganhar de pelo menos 80% dos robôs que compram em velas sorteadas
+}
+
+# Quantos robôs aleatórios comparar com cada candidata.
+ROBOS_ALEATORIOS = 300
+

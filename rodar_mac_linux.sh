@@ -22,12 +22,13 @@ echo
 echo "Qual etapa você quer rodar?"
 echo "  1 - Etapa 1: baixar os preços e testar a estratégia do config.py"
 echo "  2 - Etapa 2: minerar estratégias (testa milhares de combinações)"
-printf "Digite 1 ou 2 e aperte Enter: "
+echo "  3 - Etapa 3: re-testar as candidatas nos dados que elas nunca viram"
+printf "Digite 1, 2 ou 3 e aperte Enter: "
 read -r ETAPA
 [ -z "$ETAPA" ] && ETAPA=1
 case "$ETAPA" in
-  1|2) ;;
-  *) echo "Essa etapa não existe. Rode de novo e digite 1 ou 2."; exit 1 ;;
+  1|2|3) ;;
+  *) echo "Essa etapa não existe. Rode de novo e digite 1, 2 ou 3."; exit 1 ;;
 esac
 
 .venv/bin/python "etapa$ETAPA.py" "$@"

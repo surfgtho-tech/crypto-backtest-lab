@@ -14,8 +14,8 @@ A hands-on lab for building and **honestly testing** crypto trading strategies i
 |---|---|---|
 | 1. `data_download` + backtest | Download historical candles and simulate a strategy candle by candle | ✅ Done |
 | 2. `mine_strategies` | Test thousands of strategy and parameter combinations automatically | ✅ Done |
-| 3. `retest_funnel` | Re-test the best ones on data they have never seen, to filter out luck | 🔜 Next |
-| 4. `portfolio_run` | Combine the survivors into a portfolio | Planned |
+| 3. `retest_funnel` | Re-test the best ones on data they have never seen, to filter out luck | ✅ Done |
+| 4. `portfolio_run` | Combine the survivors into a portfolio | 🔜 Next |
 | 5. `deploy_paper` | Run live with fake money (paper trading) | Planned |
 | 6. `exec_status` | Trade for real, with hard loss limits | Planned |
 
@@ -96,9 +96,18 @@ The 10 candidates sent to stage 3 (score = annual return ÷ max drawdown, robust
 
 Only 6 of the 10 beat buy & hold's score even in training; the BTC ones and the SOL breakout are there because their neighbourhoods are solid, not because they beat holding. Stage 3 will show which of them survive on data they have never seen.
 
+## Stage 3: retest funnel
+
+- **Out-of-sample test** (`robo/funil.py`): every stage 2 candidate is re-tested only on the hold-out period (after 30 Jun 2025), data it has never seen. Indicators use the full history up to each candle, as a live bot would, but the account starts flat on the first hold-out candle and only trades there.
+- **Two benchmarks**: buy & hold over the same period with the same costs, and **300 random bots** per candidate, with the same number of trades, the same holding time and the same stop, entering on random candles (never overlapping, and seeded so every run draws the same bots). Beating them separates skill from a favourable market.
+- **The funnel**, configurable in `config.py`: profitable in the hold-out period → better risk-adjusted score than buy & hold → max drawdown within 35% → at least 8 trades → beats at least 80% of the random bots. The survivors are saved to `resultados/sobreviventes_etapa3.json` for stage 4.
+- **Report** (`robo/relatorio_etapa3.py`): the funnel counts, a training vs hold-out table (including how much of its training score each candidate kept) and a section per candidate with every criterion, its equity and drawdown curves and its trades.
+
+Results of the first run on real data: coming soon.
+
 ## How to run
 
-**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1 or 2). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser.
+**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2 or 3). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser.
 
 **Mac / Linux:** `sh rodar_mac_linux.sh`
 
@@ -106,7 +115,7 @@ Everything you would want to change (pairs, candle size, dates, costs, strategy 
 
 ## Quality and testing
 
-The project is covered by **55 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
+The project is covered by **73 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
 
 - **Unit tests with hand-computed expectations**: next-open execution, fees, slippage, stop fills, gaps below the stop, positions still open at the end, buy & hold costs.
 - **An independent re-implementation** of the same rules, cross-checked on random price data.
@@ -114,7 +123,8 @@ The project is covered by **55 automated tests** in [`testes/`](testes), run by 
 - **A hold-out guarantee**: changing prices after the training cut-off must not change a single mining result.
 - **Indicator checks**: the RSI against a hand-written loop implementation, the breakout against hand-built candles, the trend filter against its own definition, and the robust score against an isolated peak and a plateau.
 - **A fake exchange** that reproduces real API quirks (the candle still forming, per-request limits, newest-first windows, network failures, coins listed after the start date), so the download tests run offline.
-- **End-to-end tests** for both stages: download → backtest or mining → report, including a check of the data embedded in the reports and of the saved candidates.
+- **Stage 3 checks**: a flat start in the hold-out period, indicators warmed up on past data only, the buy & hold entry candle, random bots that never overlap and are reproducible, and the funnel applied in order.
+- **End-to-end tests** for every stage (download → backtest, mining or funnel → report), including stages 2 and 3 run back to back, plus checks of the data embedded in the reports and of the saved candidates and survivors.
 
 ```
 python -m pip install -r requirements.txt pytest
@@ -127,12 +137,15 @@ python -m pytest testes
 config.py            settings (the only file you need to edit)
 etapa1.py            stage 1: download + backtest + report
 etapa2.py            stage 2: strategy mining on the training period
+etapa3.py            stage 3: retest funnel on the hold-out period
 robo/dados.py        data download (ccxt), cache, offline mode
 robo/estrategias.py  strategies (signals only) and their indicators
 robo/backtest.py     backtest engine, metrics, buy & hold, plain-language takeaways
 robo/mineracao.py    parameter grid, score, robust score, candidate selection
+robo/funil.py        hold-out test, random bots, funnel criteria
 robo/relatorio.py    stage 1 HTML report
 robo/relatorio_etapa2.py  stage 2 HTML report
+robo/relatorio_etapa3.py  stage 3 HTML report
 testes/              automated tests (pytest)
 ```
 

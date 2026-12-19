@@ -6,8 +6,8 @@
 |---|---|---|
 | 1. `data_download` + backtest | Baixa o histórico e testa uma estratégia vela por vela | ✅ Pronta |
 | 2. `mine_strategies` | Testa milhares de combinações de estratégia automaticamente | ✅ Pronta |
-| 3. `retest_funnel` | Testa as melhores em dados que elas nunca viram, para descartar sorte | Próxima |
-| 4. `portfolio_run` | Junta as que sobreviverem numa carteira | Depois |
+| 3. `retest_funnel` | Testa as melhores em dados que elas nunca viram, para descartar sorte | ✅ Pronta |
+| 4. `portfolio_run` | Junta as que sobreviverem numa carteira | Próxima |
 | 5. `deploy_paper` | Roda ao vivo com dinheiro de mentira (paper trading) | Depois |
 | 6. `exec_status` | Opera de verdade, com limites rígidos de perda | Depois |
 
@@ -15,7 +15,7 @@
 
 1. **Instale o Python** (só uma vez): baixe em <https://www.python.org/downloads/>, abra o instalador e **marque "Add python.exe to PATH"** antes de clicar em *Install Now*.
 2. **Extraia o zip** numa pasta, por exemplo `Documentos\robo` (botão direito no zip → *Extrair tudo*).
-3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1** ou **2**).
+3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2** ou **3**).
    - Na primeira vez ele prepara tudo (1 a 2 minutos) e depois baixa os preços (mais 1 a 3 minutos).
    - No fim, o relatório abre sozinho no navegador.
    - Se aparecer "O Windows protegeu o computador", clique em *Mais informações* → *Executar assim mesmo*. É o aviso padrão para arquivos baixados da internet.
@@ -49,15 +49,24 @@ O que olhar no relatório:
 
 Para mudar o que é testado, edite `BUSCA` no `config.py` (cada lista é um parâmetro; o programa testa todas as misturas). A data que separa o treino do período guardado é `FIM_DO_TREINO`.
 
+## Etapa 3: re-testar no período guardado (o funil)
+
+1. **Pega as 10 candidatas da etapa 2** e testa cada uma **só nos dados depois de 30/06/2025**, que nenhuma delas viu. A conta começa zerada na primeira vela desse período.
+2. **Compara com o buy & hold** no mesmo período e com **300 robôs aleatórios** por candidata: robôs que fazem o mesmo número de operações, seguram o mesmo tempo e usam o mesmo stop, mas compram em velas sorteadas. Se a candidata não ganha da maioria deles, a "vantagem" pode ser só o mercado.
+3. **Passa todas pelo funil**: lucrou no período guardado → nota melhor que a do buy & hold → não caiu mais que 35% → fez pelo menos 8 operações → ganhou de pelo menos 80% dos robôs aleatórios. Os critérios ficam em `FUNIL`, no `config.py`.
+4. **Salva as sobreviventes** em `resultados/sobreviventes_etapa3.json` (é o que a etapa 4 vai usar) e gera o relatório `resultados/relatorio_etapa3.html`.
+
+No relatório, a coluna **Nota mantida** mostra quanto da nota do treino sobrou nos dados novos. Estratégia com vantagem de verdade mantém boa parte; sorte costuma derreter. Se nenhuma sobreviver, isso também é um resultado: quer dizer que não vale arriscar dinheiro nelas.
+
 ## Onde fica cada coisa
 
 | Arquivo ou pasta | O que é |
 |---|---|
 | `config.py` | as configurações (o único arquivo que você precisa mexer) |
-| `etapa1.py`, `etapa2.py` | os programas de cada etapa |
-| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, e os relatórios |
+| `etapa1.py`, `etapa2.py`, `etapa3.py` | os programas de cada etapa |
+| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, e os relatórios |
 | `dados/` | os preços baixados, em CSV (abre no Excel) |
-| `resultados/` | relatórios, operações de cada par, a tabela com todas as combinações da mineração e as candidatas |
+| `resultados/` | relatórios, operações de cada par, a tabela com todas as combinações da mineração, as candidatas e as sobreviventes |
 | `testes/` | testes automáticos que conferem as contas |
 | `.venv/` | o ambiente do robô, criado na primeira vez (pode ignorar) |
 
@@ -84,6 +93,6 @@ No Windows, dentro da pasta (Terminal ou Prompt de Comando):
 .venv\Scripts\python -m pytest testes
 ```
 
-No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 55 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, e a garantia de que a mineração não usa o período guardado.
+No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 73 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, a garantia de que a mineração não usa o período guardado, e o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem).
 
 > **Para quando chegar a hora de operar da Irlanda:** as grandes corretoras na União Europeia tiraram os pares à vista em USDT (regra MiCA). Para testar, USDT é ótimo porque tem o histórico mais longo; para operar, a gente vai usar pares em USDC ou EUR.

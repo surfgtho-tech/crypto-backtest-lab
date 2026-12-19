@@ -33,12 +33,14 @@ echo.
 echo  Qual etapa voce quer rodar?
 echo    1 - Etapa 1: baixar os precos e testar a estrategia do config.py
 echo    2 - Etapa 2: minerar estrategias - testa milhares de combinacoes
+echo    3 - Etapa 3: re-testar as candidatas nos dados que elas nunca viram
 echo.
 set "ETAPA="
-set /p "ETAPA=Digite 1 ou 2 e aperte Enter: "
+set /p "ETAPA=Digite 1, 2 ou 3 e aperte Enter: "
 if not defined ETAPA set "ETAPA=1"
 if "%ETAPA%"=="1" goto :rodar
 if "%ETAPA%"=="2" goto :rodar
+if "%ETAPA%"=="3" goto :rodar
 goto :etapa_invalida
 
 :rodar
@@ -49,7 +51,7 @@ exit /b 0
 
 :etapa_invalida
 echo.
-echo  Essa etapa nao existe. Rode de novo e digite 1 ou 2.
+echo  Essa etapa nao existe. Rode de novo e digite 1, 2 ou 3.
 echo.
 pause
 exit /b 1
