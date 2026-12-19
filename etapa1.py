@@ -11,7 +11,6 @@ As configurações (pares, velas, datas, estratégia...) ficam em config.py.
 
 import argparse
 import sys
-import webbrowser
 from datetime import datetime
 from pathlib import Path
 
@@ -20,7 +19,7 @@ if str(PASTA) not in sys.path:
     sys.path.insert(0, str(PASTA))
 
 from robo import backtest as bt  # noqa: E402
-from robo import dados, relatorio  # noqa: E402
+from robo import dados, navegador, relatorio  # noqa: E402
 from robo.estrategias import DESCRICOES, ESTRATEGIAS, resumo_parametros  # noqa: E402
 from robo.formato import moeda, pct  # noqa: E402
 
@@ -169,8 +168,7 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, criar_corretora=N
     print(f"\nRelatório: {caminho}")
     print(f"Operações de cada par (abre no Excel): {pasta_base / 'resultados'}")
     if abrir:
-        print("Abrindo o relatório no navegador...")
-        webbrowser.open(caminho.resolve().as_uri())
+        navegador.abrir(caminho)
     return resultados, total, caminho
 
 

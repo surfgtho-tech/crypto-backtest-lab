@@ -13,7 +13,6 @@ Como rodar:
 
 import argparse
 import sys
-import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,7 +20,7 @@ PASTA = Path(__file__).resolve().parent
 if str(PASTA) not in sys.path:
     sys.path.insert(0, str(PASTA))
 
-from robo import dados, funil  # noqa: E402
+from robo import dados, funil, navegador  # noqa: E402
 from robo import relatorio_etapa3 as relatorio  # noqa: E402
 from robo.formato import data_br, moeda, pct  # noqa: E402
 
@@ -168,8 +167,7 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, criar_corretora=N
     print(f"\nRelatório: {caminho}")
     print(f"Sobreviventes (para a etapa 4): {pasta_res / 'sobreviventes_etapa3.json'}")
     if abrir:
-        print("Abrindo o relatório no navegador...")
-        webbrowser.open(caminho.resolve().as_uri())
+        navegador.abrir(caminho)
     return resultados, etapas, caminho
 
 

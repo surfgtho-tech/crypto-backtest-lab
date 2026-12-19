@@ -15,7 +15,6 @@ As configurações ficam em config.py, na parte "ETAPA 2".
 import argparse
 import sys
 import time
-import webbrowser
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -23,7 +22,7 @@ PASTA = Path(__file__).resolve().parent
 if str(PASTA) not in sys.path:
     sys.path.insert(0, str(PASTA))
 
-from robo import dados, mineracao  # noqa: E402
+from robo import dados, mineracao, navegador  # noqa: E402
 from robo import relatorio_etapa2 as relatorio  # noqa: E402
 from robo.estrategias import DESCRICOES  # noqa: E402
 from robo.formato import data_br, moeda, num, pct  # noqa: E402
@@ -203,8 +202,7 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, criar_corretora=N
     print(f"\nRelatório: {caminho}")
     print(f"Todas as combinações (abre no Excel): {pasta_res / 'mineracao_etapa2.csv'}")
     if abrir:
-        print("Abrindo o relatório no navegador...")
-        webbrowser.open(caminho.resolve().as_uri())
+        navegador.abrir(caminho)
     return tabela, candidatas, caminho
 
 
