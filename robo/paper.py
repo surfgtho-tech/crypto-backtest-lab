@@ -271,7 +271,7 @@ def precos_ao_vivo(f, velas):
     return saida
 
 
-# ---------------------------------------------------------------- pronto para a etapa 6?
+# ---------------------------------------------------------------- pronto para a conta demo?
 
 def checklist(conta, conferencias, execucoes_ao_vivo, agora_ms, cfg):
     """Os critérios para dizer que o robô funciona ao vivo como foi testado. Cada item: (rótulo, situação, texto)."""

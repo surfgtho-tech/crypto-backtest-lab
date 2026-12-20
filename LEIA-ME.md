@@ -1,6 +1,6 @@
 # Robô cripto — laboratório de estratégias, etapa por etapa
 
-**Nada aqui usa dinheiro de verdade.** O programa só lê preços públicos e simula as compras e vendas: com o passado nas etapas 1 a 4b e ao vivo, numa conta de mentira, na etapa 5.
+**Nada aqui usa dinheiro de verdade.** O programa só lê preços públicos e simula as compras e vendas: com o passado nas etapas 1 a 4b e na 6, e ao vivo, numa conta de mentira, na etapa 5.
 
 | Etapa | O que faz | Situação |
 |---|---|---|
@@ -10,14 +10,19 @@
 | 4. `portfolio_run` | Junta as que sobreviverem numa carteira | ✅ Pronta |
 | 4b. Filtros | Testa freios de sentimento e macro nessa carteira | ✅ Pronta |
 | 5. `deploy_paper` | Roda ao vivo com dinheiro de mentira (paper trading) | ✅ Pronta |
-| 6. Conta demo | Manda ordens de verdade para a conta demo de uma corretora, ainda com dinheiro de mentira | Próxima |
-| 7. `exec_status` | Opera de verdade, com limites rígidos de perda | Depois |
+| 6. Base estatística | A vantagem é real? Walk-forward, Sharpe deflacionado, teste de Hansen e Monte Carlo | ✅ Pronta |
+| 7. Mais dados e ideias | Top 20 moedas da OKX, dados de derivativos e macro, novos tipos de estratégia | Próxima |
+| 8. Radar | Os sinais ativos que passaram em tudo, com a chance de cada um, avisando no Telegram | Depois |
+| 9. Aprende sozinho | Refaz a mineração todo mês; a regra nova só entra com prova em dados novos | Depois |
+| 10. Disjuntores | Limites de perda por dia, semana e mês; tamanho da posição pela volatilidade | Depois |
+| 11. Conta demo | Ordens de verdade na conta demo da corretora (OKX), ainda com dinheiro de mentira | Depois |
+| 12. `exec_status` | Opera de verdade, com pouco dinheiro e limites rígidos de perda | Depois |
 
 ## Como rodar no Windows
 
 1. **Instale o Python** (só uma vez): baixe em <https://www.python.org/downloads/>, abra o instalador e **marque "Add python.exe to PATH"** antes de clicar em *Install Now*.
 2. **Extraia o zip** numa pasta, por exemplo `Documentos\robo` (botão direito no zip → *Extrair tudo*).
-3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3**, **4**, **4b**, **5** ou **5s**).
+3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3**, **4**, **4b**, **5**, **5s** ou **6**).
    - Na primeira vez ele prepara tudo (1 a 2 minutos) e depois baixa os preços (mais 1 a 3 minutos).
    - No fim, o relatório abre sozinho no navegador. Se ele não aparecer na frente, procure o navegador na barra de tarefas (ou dê dois cliques no arquivo do relatório, dentro da pasta `resultados`).
    - Se aparecer "O Windows protegeu o computador", clique em *Mais informações* → *Executar assim mesmo*. É o aviso padrão para arquivos baixados da internet.
@@ -98,17 +103,29 @@ A carteira da etapa 4 (com o filtro da etapa 4b, se algum passou) roda ao vivo: 
 4. **A conta fica fora da pasta do projeto**, em `C:\Users\<seu usuário>\robo-cripto-paper` (no Mac ou no Linux, `~/robo-cripto-paper`). Assim, baixar uma versão nova do projeto ou apagar a pasta `resultados` não apaga meses de paper trading. Cada rodada também fica anotada no `registro.txt`, na mesma pasta. Para começar do zero: `rodar_windows.bat --recomecar` (a conta antiga fica guardada, com a data no nome).
 5. **Ao vivo x backtest:** a cada rodada, o backtest roda de novo nas mesmas velas, desde o primeiro dia da conta, e cada compra e venda é comparada. Tem que dar igual; se der diferente, o relatório mostra onde.
 
-O relatório tem um checklist, **"Pronto para a etapa 6 (conta demo da corretora)?"**: pelo menos 90 dias rodando, 10 operações fechadas, ao vivo igual ao backtest, 90% das ordens saindo ao vivo (robô ligado na hora) e o preço ao vivo, em média, dentro do slippage que o backtest já conta. Esses critérios dizem se o robô funciona do jeito que foi testado; não dizem que ele dá lucro. Como as sobreviventes compram poucas vezes, isso leva meses. Os horários do relatório são os do relógio do PC.
+O relatório tem um checklist, **"Pronto para a conta demo da corretora?"**: pelo menos 90 dias rodando, 10 operações fechadas, ao vivo igual ao backtest, 90% das ordens saindo ao vivo (robô ligado na hora) e o preço ao vivo, em média, dentro do slippage que o backtest já conta. Esses critérios dizem se o robô funciona do jeito que foi testado; não dizem que ele dá lucro. Como as sobreviventes compram poucas vezes, isso leva meses. Os horários do relatório são os do relógio do PC.
 
 Para mudar os números, edite `CAPITAL_DO_PAPER`, `PASTA_DO_PAPER`, `PAPER_DIAS_MINIMOS`, `PAPER_OPERACOES_MINIMAS` e `PAPER_AO_VIVO_MINIMO` no `config.py`.
+
+## Etapa 6: base estatística (o robô se audita)
+
+Quem testa milhares de combinações sempre acha uma que parece genial. A etapa 6 mede quanto dessa genialidade a sorte explica sozinha, se o jeito de escolher funciona em dados novos várias vezes seguidas e quanto a carteira pode perder em um ano. Roda em menos de um minuto e não usa internet além dos preços.
+
+1. **Sorte ou vantagem?** As combinações testadas viram "apostas independentes": combinações vizinhas andam juntas e contam quase como uma só. Com esse número, o **Sharpe deflacionado** diz a chance de cada candidata da etapa 2 ser real depois de descontar a sorte de ter escolhido a melhor de tantas. O **teste de Hansen** sorteia 1.000 históricos alternativos, montados com blocos de dias do treino, e vê até onde a melhor combinação chega quando nenhuma tem vantagem. A comparação é com quem fica comprado o mesmo tanto de tempo, sem escolher a hora.
+2. **Walk-forward:** o robô escolhe com os 12 meses anteriores, usando as mesmas regras da etapa 2, e opera os 3 meses seguintes, que ele nunca viu. Depois anda 3 meses e repete até hoje. A curva junta só esses trechos de dados novos, com o custo de trocar a carteira, e é comparada com segurar as moedas e com 500 repetições escolhendo no sorteio. É exatamente o que o robô que aprende sozinho vai fazer ao vivo.
+3. **Monte Carlo:** 10.000 anos possíveis da carteira da etapa 4, montados com blocos de dias do período guardado. Mostra o resultado e a queda de um ano normal e de um ano ruim. A queda de 1 em cada 20 anos fica salva em `resultados/estatistica_etapa6.json`: é o que os disjuntores vão vigiar.
+
+O relatório `resultados/relatorio_etapa6.html` termina num checklist de **confiança estatística** com 5 itens. Ele é exigente de propósito. Se nada passar, isso também é um resultado: quer dizer que, com os dados de hoje, não dá para separar a vantagem da sorte. O próximo bloco traz mais moedas e mais ideias, que é o que dá ao teste esse poder.
+
+Para mudar os números, edite `WF_TREINO_MESES`, `WF_TESTE_MESES`, `WF_MINIMO_OPERACOES`, `WF_SORTEIOS`, `WF_MELHOR_QUE_SORTEIO`, `BOOTSTRAP_AMOSTRAS`, `BOOTSTRAP_BLOCO_DIAS`, `MONTE_CARLO_CAMINHOS` e `CONFIANCA_MINIMA` no `config.py`.
 
 ## Onde fica cada coisa
 
 | Arquivo ou pasta | O que é |
 |---|---|
 | `config.py` | as configurações (o único arquivo que você precisa mexer) |
-| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py`, `etapa4b.py`, `etapa5.py` | os programas de cada etapa |
-| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, `contexto.py` (sentimento e Nasdaq), `filtros.py`, `paper.py` (a conta de mentira), e os relatórios |
+| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py`, `etapa4b.py`, `etapa5.py`, `etapa6.py` | os programas de cada etapa |
+| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, `contexto.py` (sentimento e Nasdaq), `filtros.py`, `paper.py` (a conta de mentira), `matriz.py`, `estatistica.py` e `walkforward.py` (a etapa 6), e os relatórios |
 | `dados/` | os preços baixados, em CSV (abre no Excel) |
 | `resultados/` | relatórios, operações de cada par, a tabela com todas as combinações da mineração, as candidatas, as sobreviventes e a carteira |
 | `testes/` | testes automáticos que conferem as contas |
@@ -120,7 +137,7 @@ Para mudar os números, edite `CAPITAL_DO_PAPER`, `PASTA_DO_PAPER`, `PAPER_DIAS_
 - **Compare sempre com o buy & hold.** Se a estratégia ganhou menos que "só comprar e segurar", o robô não está ajudando.
 - **Olhe a queda máxima, não só o lucro.** Ela mostra quanto a conta chegou a cair no pior momento.
 - **Mais operações = mais taxas.** Os relatórios mostram quanto as taxas levaram.
-- **Resultado bonito ainda não prova nada.** Quanto mais combinações você testa, mais fácil é achar uma que foi bem no passado por sorte. É por isso que existe a etapa 3.
+- **Resultado bonito ainda não prova nada.** Quanto mais combinações você testa, mais fácil é achar uma que foi bem no passado por sorte. É por isso que existem a etapa 3 e a etapa 6, que cobra mais prova de quem testou mais.
 
 ## Se der erro
 
@@ -140,6 +157,6 @@ No Windows, dentro da pasta (Terminal ou Prompt de Comando):
 .venv\Scripts\python -m pytest testes
 ```
 
-No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 147 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, a garantia de que a mineração não usa o período guardado, o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem) a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão) os filtros da etapa 4b (nenhum valor usado antes de ser publicado, filtros que só cancelam compras e filtros de mentira que bloqueiam a mesma quantidade de dias) e o paper trading da etapa 5 (a conta ao vivo tomando as mesmas decisões do backtest, ordens recuperadas depois do PC desligado e a internet caindo sem desligar o robô).
+No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 190 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, a garantia de que a mineração não usa o período guardado, o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem) a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão) os filtros da etapa 4b (nenhum valor usado antes de ser publicado, filtros que só cancelam compras e filtros de mentira que bloqueiam a mesma quantidade de dias) o paper trading da etapa 5 (a conta ao vivo tomando as mesmas decisões do backtest, ordens recuperadas depois do PC desligado e a internet caindo sem desligar o robô) e a base estatística da etapa 6 (a matriz batendo com a mineração da etapa 2, o teste de Hansen quase nunca confundindo acaso com vantagem e achando uma vantagem plantada, e o walk-forward sem olhar o futuro, achando só a vantagem plantada).
 
 > **Para quando chegar a hora de operar da Irlanda:** as grandes corretoras na União Europeia tiraram os pares à vista em USDT (regra MiCA). Para testar, USDT é ótimo porque tem o histórico mais longo; para operar, a gente vai usar pares em USDC ou EUR.

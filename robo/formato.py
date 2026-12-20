@@ -58,6 +58,11 @@ def data_hora_br(ts_ms):
     return datetime.fromtimestamp(ts_ms / 1000, tz=timezone.utc).strftime("%d/%m/%Y %H:%M")
 
 
+def milhar(n):
+    """1234 -> '1.234'."""
+    return f"{int(n):,}".replace(",", ".")
+
+
 def data_pc(ts_ms):
     """Data no relógio do PC. A etapa 5 roda ao vivo, então mostra a mesma hora que o relógio do PC."""
     return datetime.fromtimestamp(ts_ms / 1000).strftime("%d/%m/%Y")

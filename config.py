@@ -155,8 +155,36 @@ CAPITAL_DO_PAPER = 1000.0
 # conta continua valendo quando você baixar uma versão nova do código.
 PASTA_DO_PAPER = None
 
-# Critérios para dizer que o robô funciona ao vivo do jeito que foi testado e pode ir para a etapa 6
-# (a conta demo da corretora). Não são critérios de lucro.
+# Critérios para dizer que o robô funciona ao vivo do jeito que foi testado e pode ir para a conta
+# demo da corretora. Não são critérios de lucro.
 PAPER_DIAS_MINIMOS = 90
 PAPER_OPERACOES_MINIMAS = 10
 PAPER_AO_VIVO_MINIMO = 0.90  # parte das ordens que precisam sair ao vivo, com o robô ligado
+
+
+# ================================================================
+#  ETAPA 6 — BASE ESTATÍSTICA (O ROBÔ SE AUDITA)
+# ================================================================
+
+# Walk-forward: o robô escolhe as combinações olhando WF_TREINO_MESES meses, opera os WF_TESTE_MESES
+# meses seguintes (que ele nunca viu), anda WF_TESTE_MESES meses e repete até hoje.
+WF_TREINO_MESES = 12
+WF_TESTE_MESES = 3
+# Mínimo de operações nos meses de treino de cada janela (o mesmo papel de MINIMO_OPERACOES na etapa 2).
+WF_MINIMO_OPERACOES = 8
+# Quantas vezes repetir o processo escolhendo no sorteio, e de quantas dessas escolhas o método
+# precisa ganhar (0.80 = de 80%).
+WF_SORTEIOS = 500
+WF_MELHOR_QUE_SORTEIO = 0.80
+
+# Bootstrap: quantos históricos alternativos sortear para o teste de Hansen, e o tamanho médio dos
+# blocos de dias seguidos (no mercado, um dia ruim costuma puxar outro).
+BOOTSTRAP_AMOSTRAS = 1000
+BOOTSTRAP_BLOCO_DIAS = 10
+
+# Monte Carlo: quantos anos possíveis simular para medir o risco. O limite de queda é o
+# "queda_maxima" do FUNIL (35%): a queda de 1 em cada 20 anos simulados precisa caber nele.
+MONTE_CARLO_CAMINHOS = 10000
+
+# Confiança exigida no Sharpe deflacionado e no teste de Hansen (0.95 = 95%).
+CONFIANCA_MINIMA = 0.95

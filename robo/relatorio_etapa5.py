@@ -119,7 +119,7 @@ def _secao_resumo(info):
 <section class="cartao" id="resumo" aria-labelledby="t-resumo">
   <h2 id="t-resumo">Resumo</h2>
   <div class="kpis">{kpis}</div>
-  <h3 class="titulo-tabela">Pronto para a etapa 6 (conta demo da corretora)? {ok} de {len(info["checklist"])}</h3>
+  <h3 class="titulo-tabela">Pronto para a conta demo da corretora? {ok} de {len(info["checklist"])}</h3>
   <ul class="obs">{itens}</ul>
   <p class="nota">Estes critérios dizem se o robô funciona ao vivo do jeito que foi testado. Não dizem que ele dá lucro,
     e nada aqui é recomendação de investimento.</p>
@@ -275,7 +275,7 @@ GLOSSARIO = [
     ("Atraso", "Minutos entre a abertura da vela e a ordem ao vivo. Quanto maior, mais o preço pode ter andado."),
     ("Horários", "Todos no relógio do PC. As velas da corretora abrem em horas certas de UTC (00:00, 04:00, 08:00...); "
                  "no seu fuso elas podem aparecer deslocadas, por exemplo 01:00, 05:00, 09:00 no horário de verão."),
-    ("Etapa 6", "Conta demo da corretora: ordens de verdade, com dinheiro de mentira. Testa o que o paper trading não "
+    ("Conta demo", "Conta demo da corretora: ordens de verdade, com dinheiro de mentira. Testa o que o paper trading não "
                 "testa, como valor mínimo de ordem e ordem recusada."),
 ]
 

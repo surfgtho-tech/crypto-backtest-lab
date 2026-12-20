@@ -289,7 +289,7 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, recomecar=False, 
           f" · {info['fechadas']} {'operação fechada' if info['fechadas'] == 1 else 'operações fechadas'}")
     print(f"Ao vivo x backtest: {info['frase_conferencia']}")
     ok = sum(1 for _, situacao, _ in info["checklist"] if situacao == "ok")
-    print(f"Pronto para a etapa 6 (conta demo da corretora): {ok} de {len(info['checklist'])} itens ok.")
+    print(f"Pronto para a conta demo da corretora: {ok} de {len(info['checklist'])} itens ok.")
     print(f"\nRelatório: {destino}")
     if abrir:
         navegador.abrir(destino)
