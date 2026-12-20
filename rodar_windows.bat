@@ -36,15 +36,19 @@ echo    2 - Etapa 2: minerar estrategias - testa milhares de combinacoes
 echo    3 - Etapa 3: re-testar as candidatas nos dados que elas nunca viram
 echo    4 - Etapa 4: montar a carteira com as sobreviventes
 echo    4b - Etapa 4b: testar filtros de sentimento e macro na carteira
+echo    5 - Etapa 5: paper trading - uma rodada agora, com dinheiro de mentira
+echo    5s - Etapa 5 sempre ligada: uma rodada por hora - deixe esta janela aberta
 echo.
 set "ETAPA="
-set /p "ETAPA=Digite 1, 2, 3, 4 ou 4b e aperte Enter: "
+set /p "ETAPA=Digite 1, 2, 3, 4, 4b, 5 ou 5s e aperte Enter: "
 if not defined ETAPA set "ETAPA=1"
 if "%ETAPA%"=="1" goto :rodar
 if "%ETAPA%"=="2" goto :rodar
 if "%ETAPA%"=="3" goto :rodar
 if "%ETAPA%"=="4" goto :rodar
 if /i "%ETAPA%"=="4b" goto :rodar
+if "%ETAPA%"=="5" goto :rodar
+if /i "%ETAPA%"=="5s" goto :sempre
 goto :etapa_invalida
 
 :rodar
@@ -56,9 +60,18 @@ echo  Pronto. Aperte qualquer tecla para fechar esta janela.
 pause >nul
 exit /b 0
 
+:sempre
+title Robo cripto - paper trading ligado
+".venv\Scripts\python.exe" etapa5.py --sempre %*
+echo.
+powershell -NoProfile -Command "$Host.UI.RawUI.FlushInputBuffer()" >nul 2>nul
+echo  O robo parou. Aperte qualquer tecla para fechar esta janela.
+pause >nul
+exit /b 0
+
 :etapa_invalida
 echo.
-echo  Essa etapa nao existe. Rode de novo e digite 1, 2, 3, 4 ou 4b.
+echo  Essa etapa nao existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5 ou 5s.
 echo.
 pause
 exit /b 1

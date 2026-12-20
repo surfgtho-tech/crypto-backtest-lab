@@ -556,6 +556,7 @@ JS = r"""
   const dois = (n) => String(n).padStart(2, "0");
   const dataBR = (t) => { const d = new Date(t); return `${dois(d.getUTCDate())}/${dois(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`; };
   const dataHoraBR = (t) => { const d = new Date(t); return `${dataBR(t)} ${dois(d.getUTCHours())}:${dois(d.getUTCMinutes())} UTC`; };
+  const dataHoraPC = (t) => { const d = new Date(t); return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()} ${dois(d.getHours())}:${dois(d.getMinutes())}`; };
 
   // ---------- escalas
   function ticksY(min, max, alvo) {
@@ -781,7 +782,7 @@ JS = r"""
       if (!L) continue;
       const emPct = L.formato === "pct";
       const fmtDica = emPct ? fmt.pct : L.formato === "numero" ? fmt.preco : fmt.moeda;
-      cfg = { t: L.t, dataFmt: dataBR, eixo: emPct ? () => fmt.eixoPct : (passo, maior) => fmt.eixoMoeda(maior),
+      cfg = { t: L.t, dataFmt: L.horaLocal ? dataHoraPC : dataBR, eixo: emPct ? () => fmt.eixoPct : (passo, maior) => fmt.eixoMoeda(maior),
         ordemDica: L.s.map((_, k) => L.s.length - 1 - k), topoZero: !!L.topoZero, altura: L.altura || undefined,
         faixa: L.faixa || undefined,
         series: L.s.map((s) => ({ v: s.v, cor: s.c, nome: s.n, fmt: fmtDica, area: !!s.area })) };

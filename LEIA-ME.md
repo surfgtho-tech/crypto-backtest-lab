@@ -1,6 +1,6 @@
 # Robô cripto — laboratório de estratégias, etapa por etapa
 
-**Nada aqui usa dinheiro de verdade.** O programa só lê preços públicos e faz simulações com o passado.
+**Nada aqui usa dinheiro de verdade.** O programa só lê preços públicos e simula as compras e vendas: com o passado nas etapas 1 a 4b e ao vivo, numa conta de mentira, na etapa 5.
 
 | Etapa | O que faz | Situação |
 |---|---|---|
@@ -9,14 +9,15 @@
 | 3. `retest_funnel` | Testa as melhores em dados que elas nunca viram, para descartar sorte | ✅ Pronta |
 | 4. `portfolio_run` | Junta as que sobreviverem numa carteira | ✅ Pronta |
 | 4b. Filtros | Testa freios de sentimento e macro nessa carteira | ✅ Pronta |
-| 5. `deploy_paper` | Roda ao vivo com dinheiro de mentira (paper trading) | Próxima |
-| 6. `exec_status` | Opera de verdade, com limites rígidos de perda | Depois |
+| 5. `deploy_paper` | Roda ao vivo com dinheiro de mentira (paper trading) | ✅ Pronta |
+| 6. Conta demo | Manda ordens de verdade para a conta demo de uma corretora, ainda com dinheiro de mentira | Próxima |
+| 7. `exec_status` | Opera de verdade, com limites rígidos de perda | Depois |
 
 ## Como rodar no Windows
 
 1. **Instale o Python** (só uma vez): baixe em <https://www.python.org/downloads/>, abra o instalador e **marque "Add python.exe to PATH"** antes de clicar em *Install Now*.
 2. **Extraia o zip** numa pasta, por exemplo `Documentos\robo` (botão direito no zip → *Extrair tudo*).
-3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3**, **4** ou **4b**).
+3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3**, **4**, **4b**, **5** ou **5s**).
    - Na primeira vez ele prepara tudo (1 a 2 minutos) e depois baixa os preços (mais 1 a 3 minutos).
    - No fim, o relatório abre sozinho no navegador. Se ele não aparecer na frente, procure o navegador na barra de tarefas (ou dê dois cliques no arquivo do relatório, dentro da pasta `resultados`).
    - Se aparecer "O Windows protegeu o computador", clique em *Mais informações* → *Executar assim mesmo*. É o aviso padrão para arquivos baixados da internet.
@@ -87,17 +88,32 @@ Dos que passarem, o de melhor nota no período guardado fica salvo em `resultado
 
 Para mudar os números, edite `GANANCIA_EXTREMA`, `MEDO_EXTREMO`, `MEDIA_DA_TENDENCIA`, `FILTROS_DE_MENTIRA` e `FILTRO_MELHOR_QUE_ACASO` no `config.py`.
 
+## Etapa 5: paper trading (dinheiro de mentira, preços de verdade)
+
+A carteira da etapa 4 (com o filtro da etapa 4b, se algum passou) roda ao vivo: o robô pega os preços de verdade, decide e compra e vende numa conta de mentira de 1.000 USDT. O objetivo não é lucro. É conferir que, ao vivo, o robô faz exatamente o que o backtest diz que ele faria, antes de qualquer corretora entrar na história.
+
+1. **Uma rodada (opção 5):** baixa as velas que fecharam desde a última vez, decide, anota e abre o relatório `resultados/relatorio_etapa5.html`. Na primeira vez, cria a conta de mentira. Se a etapa 4 ainda não rodou na pasta, ela roda antes, sozinha.
+2. **Sempre ligado (opção 5s):** uma rodada agora e outra a cada hora, 5 minutos depois da hora cheia (09:05, 10:05...). Deixe a janela aberta. No Windows e no Mac, enquanto ela estiver aberta, o computador não entra em suspensão sozinho (num notebook, não feche a tampa). Se a internet cair, ele pula aquela rodada e tenta de novo na hora seguinte. Para parar, feche a janela ou aperte Ctrl+C.
+3. **Ordem ao vivo ou recuperada:** se o robô está ligado quando a vela abre, a ordem usa o preço daquele momento. Se o PC estava desligado, ele recupera a ordem quando voltar, pela abertura da vela, como o backtest. O stop é conferido com a mínima de cada vela.
+4. **A conta fica fora da pasta do projeto**, em `C:\Users\<seu usuário>\robo-cripto-paper` (no Mac ou no Linux, `~/robo-cripto-paper`). Assim, baixar uma versão nova do projeto ou apagar a pasta `resultados` não apaga meses de paper trading. Cada rodada também fica anotada no `registro.txt`, na mesma pasta. Para começar do zero: `rodar_windows.bat --recomecar` (a conta antiga fica guardada, com a data no nome).
+5. **Ao vivo x backtest:** a cada rodada, o backtest roda de novo nas mesmas velas, desde o primeiro dia da conta, e cada compra e venda é comparada. Tem que dar igual; se der diferente, o relatório mostra onde.
+
+O relatório tem um checklist, **"Pronto para a etapa 6 (conta demo da corretora)?"**: pelo menos 90 dias rodando, 10 operações fechadas, ao vivo igual ao backtest, 90% das ordens saindo ao vivo (robô ligado na hora) e o preço ao vivo, em média, dentro do slippage que o backtest já conta. Esses critérios dizem se o robô funciona do jeito que foi testado; não dizem que ele dá lucro. Como as sobreviventes compram poucas vezes, isso leva meses. Os horários do relatório são os do relógio do PC.
+
+Para mudar os números, edite `CAPITAL_DO_PAPER`, `PASTA_DO_PAPER`, `PAPER_DIAS_MINIMOS`, `PAPER_OPERACOES_MINIMAS` e `PAPER_AO_VIVO_MINIMO` no `config.py`.
+
 ## Onde fica cada coisa
 
 | Arquivo ou pasta | O que é |
 |---|---|
 | `config.py` | as configurações (o único arquivo que você precisa mexer) |
-| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py`, `etapa4b.py` | os programas de cada etapa |
-| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, `contexto.py` (sentimento e Nasdaq), `filtros.py`, e os relatórios |
+| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py`, `etapa4b.py`, `etapa5.py` | os programas de cada etapa |
+| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, `contexto.py` (sentimento e Nasdaq), `filtros.py`, `paper.py` (a conta de mentira), e os relatórios |
 | `dados/` | os preços baixados, em CSV (abre no Excel) |
 | `resultados/` | relatórios, operações de cada par, a tabela com todas as combinações da mineração, as candidatas, as sobreviventes e a carteira |
 | `testes/` | testes automáticos que conferem as contas |
 | `.venv/` | o ambiente do robô, criado na primeira vez (pode ignorar) |
+| `robo-cripto-paper/` (na sua pasta de usuário, fora do projeto) | a conta de mentira da etapa 5 e o registro de cada rodada |
 
 ## Como ler os resultados sem se enganar
 
@@ -111,6 +127,8 @@ Para mudar os números, edite `GANANCIA_EXTREMA`, `MEDO_EXTREMO`, `MEDIA_DA_TEND
 - **"Não achei o Python"**: o `rodar_windows.bat` procura o Python pelo atalho `py`, pelo PATH e nas pastas padrão de instalação (`AppData\Local\Programs\Python` e `Arquivos de Programas`). Se mesmo assim não achar, instale (passo 1) marcando *Add python.exe to PATH* e rode de novo.
 - **Atualizou ou desinstalou o Python?** Sem problema: o `rodar_windows.bat` percebe e recria o ambiente do robô sozinho.
 - **"Nenhuma corretora respondeu"**: confira a internet. O programa tenta Binance, Bybit e OKX, nessa ordem.
+- **O robô sempre ligado parou?** Veja se o PC dormiu ou reiniciou (atualização do Windows costuma reiniciar de madrugada). É só abrir de novo com **5s**: ele recupera as ordens que perdeu, e o checklist mostra se isso está acontecendo demais.
+- **"Outra rodada do paper trading está rodando agora"**: tem outra janela do robô rodando a etapa 5. Feche uma delas. Se o PC desligou no meio de uma rodada, esse aviso some sozinho em 30 minutos.
 - **Algo estranho depois de mexer em tudo**: apague a pasta `.venv` e rode de novo. Para baixar os preços do zero, apague a pasta `dados`.
 
 ## Testes automáticos (opcional)
@@ -122,6 +140,6 @@ No Windows, dentro da pasta (Terminal ou Prompt de Comando):
 .venv\Scripts\python -m pytest testes
 ```
 
-No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 120 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, a garantia de que a mineração não usa o período guardado, o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem) a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão) e os filtros da etapa 4b (nenhum valor usado antes de ser publicado, filtros que só cancelam compras e filtros de mentira que bloqueiam a mesma quantidade de dias).
+No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 147 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, a garantia de que a mineração não usa o período guardado, o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem) a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão) os filtros da etapa 4b (nenhum valor usado antes de ser publicado, filtros que só cancelam compras e filtros de mentira que bloqueiam a mesma quantidade de dias) e o paper trading da etapa 5 (a conta ao vivo tomando as mesmas decisões do backtest, ordens recuperadas depois do PC desligado e a internet caindo sem desligar o robô).
 
 > **Para quando chegar a hora de operar da Irlanda:** as grandes corretoras na União Europeia tiraram os pares à vista em USDT (regra MiCA). Para testar, USDT é ótimo porque tem o histórico mais longo; para operar, a gente vai usar pares em USDC ou EUR.

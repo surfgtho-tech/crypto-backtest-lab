@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/surfgtho-tech/crypto-backtest-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/surfgtho-tech/crypto-backtest-lab/actions/workflows/tests.yml)
 
-A hands-on lab for building and **honestly testing** crypto trading strategies in Python, one stage at a time: from downloading market data to mining, validating and combining strategies into a portfolio, then testing sentiment and macro filters on it.
+A hands-on lab for building and **honestly testing** crypto trading strategies in Python, one stage at a time: from downloading market data to mining, validating and combining strategies into a portfolio, then testing sentiment and macro filters on it and running it live with fake money (paper trading).
 
 > **Educational project.** It only reads public market data and simulates trades. No real money, no exchange account and no API keys are used. Nothing here is financial advice.
 
@@ -17,8 +17,9 @@ A hands-on lab for building and **honestly testing** crypto trading strategies i
 | 3. `retest_funnel` | Re-test the best ones on data they have never seen, to filter out luck | ✅ Done |
 | 4. `portfolio_run` | Combine the survivors into a portfolio | ✅ Done |
 | 4b. Context filters | Test sentiment and macro brakes on that portfolio | ✅ Done |
-| 5. `deploy_paper` | Run live with fake money (paper trading) | 🔜 Next |
-| 6. `exec_status` | Trade for real, with hard loss limits | Planned |
+| 5. `deploy_paper` | Run live with fake money (paper trading) | ✅ Done |
+| 6. Demo account | Send real orders to an exchange's demo account, still with fake money | 🔜 Next |
+| 7. `exec_status` | Trade for real, with hard loss limits | Planned |
 
 ## Stage 1: what's inside
 
@@ -165,9 +166,20 @@ Four brakes are tested on the stage 4 portfolio. Each one can only **cancel** a 
 
 Results of the first run on real data: coming soon.
 
+## Stage 5: paper trading
+
+The stage 4 portfolio (with the stage 4b filter, if one passed) runs live on real public prices and trades in a fake account. The goal is not profit: it is to check that the robot does live exactly what the backtest says it would, before any exchange account is involved.
+
+- **Rounds** (`etapa5.py`): each round downloads the candles that closed since the last one, makes the decisions and saves them. Option `5s` (or `--sempre`) keeps it on, with a round every hour at :05. If the internet is down, that round is skipped and retried an hour later. On Windows the PC is asked not to sleep while it runs, the same request a video player makes, and no setting is changed.
+- **The backtest's rules, live** (`robo/paper.py`): a signal on a candle's close executes on the next candle. If the robot is on when that candle opens, the order uses the live price at that moment; if it was off, the order is recovered at the candle's open, as in the backtest. The stop is checked against each candle's low and anchored to the candle's open, so a live fill price cannot move it.
+- **The fake account lives outside the project** (`~/robo-cripto-paper/conta.json` by default), so downloading a new version of the project or deleting `resultados/` does not lose months of paper trading. Writes are atomic, a lock stops two rounds from running at once, and each round is logged to `registro.txt`. `--recomecar` keeps the old account under a dated name and starts a new one.
+- **Live vs backtest reconciliation**: every round, the backtest runs again on the same candles from the account's first day and every buy and sell is compared. A difference is flagged in the report with the candle and the order.
+- **A checklist for stage 6**: at least 90 days running, 10 closed trades, live matching the backtest, 90% of orders placed live (the robot was on when they were due), and live prices on average within the slippage the backtest already assumes. These check the machinery, not profit, and the thresholds are in `config.py`. The stage 3 survivors trade rarely, so this takes months.
+- **Report** (`robo/relatorio_etapa5.py`): the account against the backtest and buy & hold on the same candles, open positions with their stops, closed trades (placed live or recovered), each live order against the candle's open with its delay, and each slice. Times follow the PC's clock.
+
 ## How to run
 
-**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3, 4 or 4b). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser.
+**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3, 4, 4b, 5 or 5s). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser. `5s` keeps paper trading on, one round per hour, while the window stays open.
 
 **Mac / Linux:** `sh rodar_mac_linux.sh`
 
@@ -175,7 +187,7 @@ Everything you would want to change (pairs, candle size, dates, costs, strategy 
 
 ## Quality and testing
 
-The project is covered by **120 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
+The project is covered by **147 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
 
 - **Unit tests with hand-computed expectations**: next-open execution, fees, slippage, stop fills, gaps below the stop, positions still open at the end, buy & hold costs.
 - **An independent re-implementation** of the same rules, cross-checked on random price data.
@@ -186,7 +198,8 @@ The project is covered by **120 automated tests** in [`testes/`](testes), run by
 - **Stage 3 checks**: a flat start in the hold-out period, indicators warmed up on past data only, the buy & hold entry candle, random bots that never overlap and are reproducible, and the funnel applied in order.
 - **Stage 4 checks**: grouping by correlation (and the threshold that decides it), the training result matching stage 2's mining exactly, the rule reaching every coin with the same numbers, a hand-computed portfolio sum (a slice that starts later keeps its money in cash), a one-slice portfolio equal to the slice itself, and the wording in singular and plural.
 - **Stage 4b checks**: parsing both data sources as they really answer (including FRED's missing days), a daily value reaching only the decisions after it was published, a filter that always allows changing nothing and one that always blocks leaving no trades, every filtered buy coming from a real signal on an allowed candle, fake filters that keep the number of blocked days, and results matching stages 2 and 3 exactly when no filter is on.
-- **End-to-end tests** for every stage (download → backtest, mining, funnel, portfolio or filters → report), including stages 2, 3, 4 and 4b run back to back, a data source that is down, plus checks of the data embedded in the reports and of the saved candidates, survivors, portfolio and filters.
+- **Stage 5 checks**, against a fake exchange whose clock moves forward and whose live price differs from the candle's open: the paper account making exactly the backtest's decisions round after round, the robot switched off for a while and recovering its orders at the candle's open, a second round in the same hour changing nothing, a stop hit and a stop gapped through, a missing live price, a tampered trade caught by the reconciliation, the always-on loop surviving an internet outage, the account lock, and every checklist state.
+- **End-to-end tests** for every stage (download → backtest, mining, funnel, portfolio or filters → report, rounds of paper trading), including stages 2, 3, 4 and 4b run back to back, a data source that is down, plus checks of the data embedded in the reports and of the saved candidates, survivors, portfolio and filters.
 
 ```
 python -m pip install -r requirements.txt pytest
@@ -202,6 +215,7 @@ etapa2.py            stage 2: strategy mining on the training period
 etapa3.py            stage 3: retest funnel on the hold-out period
 etapa4.py            stage 4: portfolio of the survivors on the hold-out period
 etapa4b.py           stage 4b: sentiment and macro filters on the portfolio
+etapa5.py            stage 5: paper trading rounds, once or every hour
 robo/dados.py        data download (ccxt), cache, offline mode
 robo/estrategias.py  strategies (signals only) and their indicators
 robo/backtest.py     backtest engine, metrics, buy & hold, plain-language takeaways
@@ -210,12 +224,15 @@ robo/funil.py        hold-out test, random bots, funnel criteria
 robo/carteira.py     ideas by correlation, each idea on every coin, equal-weight portfolio
 robo/contexto.py     Fear & Greed and Nasdaq downloads, cached, with next-day availability
 robo/filtros.py      the 4 filters, backtests with and without them, fake filters, verdict
+robo/paper.py        the fake account: orders live or recovered, stops, reconciliation, checklist
+robo/formato.py      numbers and dates written the Brazilian way
 robo/navegador.py    opens the report, and says where it is if the browser stays behind
 robo/relatorio.py    stage 1 HTML report
 robo/relatorio_etapa2.py  stage 2 HTML report
 robo/relatorio_etapa3.py  stage 3 HTML report
 robo/relatorio_etapa4.py  stage 4 HTML report
 robo/relatorio_etapa4b.py stage 4b HTML report
+robo/relatorio_etapa5.py  stage 5 HTML report
 testes/              automated tests (pytest)
 ```
 

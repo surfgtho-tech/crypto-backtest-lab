@@ -141,3 +141,22 @@ MEDIA_DA_TENDENCIA = 200
 # precisa ganhar de FILTRO_MELHOR_QUE_ACASO deles (0.80 = de 80%).
 FILTROS_DE_MENTIRA = 200
 FILTRO_MELHOR_QUE_ACASO = 0.80
+
+
+# ================================================================
+#  ETAPA 5 — PAPER TRADING (DINHEIRO DE MENTIRA, PREÇOS DE VERDADE)
+# ================================================================
+
+# Dinheiro de mentira da conta, dividido igual entre as fatias da carteira da etapa 4.
+CAPITAL_DO_PAPER = 1000.0
+
+# Onde a conta de mentira fica guardada. None = numa pasta "robo-cripto-paper" dentro da sua pasta de
+# usuário (no Windows, C:/Users/<você>/robo-cripto-paper). Fica fora do projeto de propósito: assim a
+# conta continua valendo quando você baixar uma versão nova do código.
+PASTA_DO_PAPER = None
+
+# Critérios para dizer que o robô funciona ao vivo do jeito que foi testado e pode ir para a etapa 6
+# (a conta demo da corretora). Não são critérios de lucro.
+PAPER_DIAS_MINIMOS = 90
+PAPER_OPERACOES_MINIMAS = 10
+PAPER_AO_VIVO_MINIMO = 0.90  # parte das ordens que precisam sair ao vivo, com o robô ligado

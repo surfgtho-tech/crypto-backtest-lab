@@ -25,13 +25,21 @@ echo "  2 - Etapa 2: minerar estratégias (testa milhares de combinações)"
 echo "  3 - Etapa 3: re-testar as candidatas nos dados que elas nunca viram"
 echo "  4 - Etapa 4: montar a carteira com as sobreviventes"
 echo "  4b - Etapa 4b: testar filtros de sentimento e macro na carteira"
-printf "Digite 1, 2, 3, 4 ou 4b e aperte Enter: "
+echo "  5 - Etapa 5: paper trading (uma rodada agora, com dinheiro de mentira)"
+echo "  5s - Etapa 5 sempre ligada (uma rodada por hora; deixe o Terminal aberto)"
+printf "Digite 1, 2, 3, 4, 4b, 5 ou 5s e aperte Enter: "
 read -r ETAPA
 [ -z "$ETAPA" ] && ETAPA=1
 case "$ETAPA" in
-  1|2|3|4|4b) ;;
+  1|2|3|4|4b|5) ;;
   4B) ETAPA=4b ;;
-  *) echo "Essa etapa não existe. Rode de novo e digite 1, 2, 3, 4 ou 4b."; exit 1 ;;
+  5s|5S)
+    # no Mac, o caffeinate impede o computador de dormir enquanto o robô estiver ligado
+    if command -v caffeinate >/dev/null 2>&1; then
+      exec caffeinate -i .venv/bin/python etapa5.py --sempre "$@"
+    fi
+    exec .venv/bin/python etapa5.py --sempre "$@" ;;
+  *) echo "Essa etapa não existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5 ou 5s."; exit 1 ;;
 esac
 
 .venv/bin/python "etapa$ETAPA.py" "$@"

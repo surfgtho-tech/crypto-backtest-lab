@@ -11,6 +11,8 @@ import time
 
 import pandas as pd
 
+from .formato import data_hora_pc
+
 PASTA_DADOS = "dados"
 COLUNAS = ["timestamp", "open", "high", "low", "close", "volume"]
 
@@ -125,6 +127,11 @@ def velas_faltando(df, passo):
     return int(((saltos // passo) - 1).clip(lower=0).sum())
 
 
+def contagem(n, singular, plural):
+    """1 vela nova, 2 velas novas, 1.234 velas novas."""
+    return f"{n:,}".replace(",", ".") + " " + (singular if n == 1 else plural)
+
+
 def data_download(ex, par, timeframe, data_inicial, pasta=PASTA_DADOS, mostrar=True):
     """Baixa (ou completa) o histórico de um par e devolve as velas numa tabela."""
     os.makedirs(pasta, exist_ok=True)
@@ -150,13 +157,15 @@ def data_download(ex, par, timeframe, data_inicial, pasta=PASTA_DADOS, mostrar=T
         novas.extend(v for v in lote if desde <= v[0] < fim and v[0] + passo <= agora)
         desde = fim
         if mostrar and novas:
-            ultima = pd.to_datetime(novas[-1][0], unit="ms", utc=True).strftime("%d/%m/%Y")
-            print(f"\r  {par}: {len(novas):,} velas novas (até {ultima})".replace(",", "."), end="", flush=True)
+            ultima = (pd.to_datetime(novas[-1][0], unit="ms", utc=True).strftime("%d/%m/%Y") if passo >= 86_400_000
+                      else data_hora_pc(novas[-1][0]))  # velas do dia: a data da corretora; menores: o relógio do PC
+            print(f"\r  {par} {timeframe}: {contagem(len(novas), 'vela nova', 'velas novas')} (até {ultima})",
+                  end="", flush=True)
     if mostrar:
         if novas:
             print()
         else:
-            print(f"  {par}: já estava atualizado.")
+            print(f"  {par} {timeframe}: já estava atualizado.")
 
     partes = [p for p in (antigo, pd.DataFrame(novas, columns=COLUNAS) if novas else None) if p is not None]
     df = preparar(pd.concat(partes, ignore_index=True) if partes else pd.DataFrame(columns=COLUNAS))
@@ -164,7 +173,8 @@ def data_download(ex, par, timeframe, data_inicial, pasta=PASTA_DADOS, mostrar=T
 
     buracos = velas_faltando(df, passo)
     if mostrar and buracos:
-        print(f"    (aviso: {buracos} velas faltando no meio do histórico; normal se a corretora parou)")
+        print(f"    (aviso: {contagem(buracos, 'vela faltando', 'velas faltando')} no meio do histórico; "
+              "normal se a corretora parou)")
     return df
 
 
