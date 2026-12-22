@@ -28,7 +28,13 @@ AGENTE = "crypto-backtest-lab/1.0 (+https://github.com/surfgtho-tech/crypto-back
 FONTES = {
     "medo_ganancia": ("alternative.me", "contexto_medo_ganancia.csv", "Medo e Ganância"),
     "nasdaq": ("FRED · NASDAQCOM", "contexto_nasdaq.csv", "Nasdaq"),
+    "vix": ("FRED · VIXCLS", "contexto_vix.csv", "VIX"),
+    "dolar": ("FRED · DTWEXBGS", "contexto_dolar.csv", "Dólar"),
+    "funding": ("contratos perpétuos de BTC", "contexto_funding_btc.csv", "Funding do bitcoin"),
 }
+SERIES_DO_FRED = {"nasdaq": "NASDAQCOM", "vix": "VIXCLS", "dolar": "DTWEXBGS"}
+CORRETORAS_DE_FUNDING = ["binanceusdm", "bybit", "okx"]
+SIMBOLO_DO_FUNDING = "BTC/USDT:USDT"
 EPOCA = pd.Timestamp("1970-01-01", tz="UTC")
 
 
@@ -96,9 +102,72 @@ def ler(caminho):
 def _baixar_serie(nome, baixar):
     if nome == "medo_ganancia":
         return ler_medo_ganancia(baixar(URL_MEDO_GANANCIA))
-    if nome == "nasdaq":
-        return ler_fred(baixar(URL_FRED.format(serie="NASDAQCOM")), "NASDAQCOM")
+    if nome in SERIES_DO_FRED:
+        serie = SERIES_DO_FRED[nome]
+        return ler_fred(baixar(URL_FRED.format(serie=serie)), serie)
     raise ValueError(f"série desconhecida: {nome}")
+
+
+def criar_corretora_de_derivativos(nome):
+    """Conexão pública com os contratos perpétuos (só para ler o funding; nada de ordens)."""
+    import ccxt
+
+    opcoes = {"enableRateLimit": True}
+    if nome != "binanceusdm":
+        opcoes["options"] = {"defaultType": "swap"}
+    return getattr(ccxt, nome)(opcoes)
+
+
+def funding_por_dia(eventos):
+    """Eventos de funding (a cada 8 horas) → tabela 'data' (o dia, UTC) e 'valor' (a média do dia)."""
+    linhas = [(int(e["timestamp"]), float(e["fundingRate"])) for e in eventos
+              if e.get("timestamp") is not None and e.get("fundingRate") is not None]
+    if not linhas:
+        raise ValueError("nenhum funding veio")
+    df = pd.DataFrame(linhas, columns=["ts", "valor"]).drop_duplicates("ts")
+    df["data"] = pd.to_datetime(df["ts"], unit="ms", utc=True).dt.normalize()
+    return _arrumar(df.groupby("data", as_index=False)["valor"].mean())
+
+
+def baixar_funding(ex, desde_ms, limite=1000, maximo_de_pedidos=400):
+    """Todo o histórico de funding do BTC desde `desde_ms`, pedido em lotes."""
+    eventos, desde, ultimo = [], int(desde_ms), -1
+    agora = ex.milliseconds()
+    for _ in range(maximo_de_pedidos):
+        lote = ex.fetch_funding_rate_history(SIMBOLO_DO_FUNDING, since=desde, limit=limite) or []
+        lote = [e for e in lote if e.get("timestamp") is not None and e["timestamp"] >= desde]
+        if not lote:
+            break
+        eventos.extend(lote)
+        maior = max(int(e["timestamp"]) for e in lote)
+        if maior <= ultimo or maior >= agora - 8 * 3_600_000:
+            break
+        ultimo, desde = maior, maior + 1
+    return eventos
+
+
+def obter_funding(pasta, offline=False, criar=None, desde=None):
+    """Funding médio de cada dia dos contratos perpétuos de BTC, guardado em dados/.
+
+    Devolve (tabela ou None, frase curta dizendo de onde veio), como obter().
+    """
+    caminho = os.path.join(pasta, FONTES["funding"][1])
+    if offline:
+        return (ler(caminho), "dados salvos") if os.path.exists(caminho) else (None, "não achei dados salvos")
+    desde_ms = int(pd.Timestamp(desde or "2021-01-01", tz="UTC").value // 1_000_000)
+    erros = []
+    for nome in CORRETORAS_DE_FUNDING:
+        try:
+            ex = (criar or criar_corretora_de_derivativos)(nome)
+            ex.load_markets()
+            df = funding_por_dia(baixar_funding(ex, desde_ms))
+            salvar(df, caminho)
+            return ler(caminho), f"atualizado ({nome})"
+        except Exception as erro:  # corretora fora do ar ou sem o contrato: tenta a próxima
+            erros.append(f"{nome}: {type(erro).__name__}")
+    if os.path.exists(caminho):
+        return ler(caminho), f"não consegui atualizar ({'; '.join(erros)}); usando os dados salvos"
+    return None, f"não consegui baixar ({'; '.join(erros)})"
 
 
 def obter(nome, pasta, offline=False, baixar=None, desde=None):

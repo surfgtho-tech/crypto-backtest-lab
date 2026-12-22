@@ -188,3 +188,41 @@ MONTE_CARLO_CAMINHOS = 10000
 
 # Confiança exigida no Sharpe deflacionado e no teste de Hansen (0.95 = 95%).
 CONFIANCA_MINIMA = 0.95
+
+
+# ================================================================
+#  ETAPA 7 — MAIS DADOS E IDEIAS (A CESTA DE MOEDAS)
+# ================================================================
+
+# Onde o robô vai operar no fim: a OKX da Europa (licença MiCA por Malta). É ela que define as moedas.
+CORRETORA_DE_OPERACAO = "myokx"
+# Na União Europeia, os pares à vista são em USDC ou EUR (USDT não é aceito pela MiCA).
+MOEDA_DE_COTACAO = "USDC"
+# Quantas moedas, das com mais volume, e quais nunca entram (stablecoins e moedas "embrulhadas").
+TAMANHO_DO_UNIVERSO = 20
+FORA_DO_UNIVERSO = ["USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "PYUSD", "USDD", "EUR", "EURC", "EURT", "EURI",
+                    "GBP", "WBTC", "WETH", "STETH", "WSTETH", "WBETH", "CBBTC", "XAUT", "PAXG"]
+# Mais anos de dados dão mais poder aos testes. Moeda com menos de 1 ano de velas fica de fora.
+DATA_INICIAL_ETAPA7 = "2021-01-01"
+MINIMO_DIAS_DE_HISTORICO = 365
+# Moedas menores custam mais para negociar que o bitcoin: 0,2% de slippage em cada ordem.
+SLIPPAGE_ETAPA7 = 0.002
+# Quantas ideias escolher em cada janela (no máximo 2 do mesmo tipo).
+CANDIDATAS_ETAPA7 = 4
+
+# Freios de contexto: com eles ligados, a força relativa vai para o caixa e a explosão não compra.
+VIX_ALTO = 30            # o VIX (medo da bolsa americana) acima de 30
+DOLAR_SUBINDO = 0.02     # o índice do dólar do Fed subiu mais de 2% em 20 dias
+FUNDING_ALTO = 0.0005    # funding do bitcoin acima de 0,05% a cada 8 horas (alavancagem eufórica)
+
+# As ideias (poucas e com base em pesquisa; cada combinação conta como um teste na auditoria).
+#   forca_relativa: todo domingo, as `quantas` moedas que mais subiram em `janela` dias; com tendência,
+#                   só as que estão acima da própria média de 50 dias.
+#   explosao: compra a moeda que fecha na maior alta de `rompimento` dias com volume `volume` vezes acima
+#             do normal; vende depois de `dias` dias ou com 10% de queda.
+BUSCA_ETAPA7 = {
+    "forca_relativa": {"janela": [7, 14, 28, 56], "quantas": [3, 5], "tendencia": [0, 1],
+                       "contexto": ["nenhum", "vix", "dolar", "funding"]},
+    "explosao": {"volume": [2, 3], "rompimento": [20, 55], "dias": [5, 10],
+                 "contexto": ["nenhum", "vix", "dolar", "funding"]},
+}

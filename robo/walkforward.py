@@ -120,7 +120,8 @@ def rodar(m, busca, treino_meses, teste_meses, minimo_operacoes, quantas, por_pa
         melhor = tabela.loc[colunas[0]] if colunas else None
         resumo.append({
             "treino": jan["treino"], "teste": jan["teste"], "escolhidas": len(colunas),
-            "melhor": None if melhor is None else f"{melhor['par']} {melhor['timeframe']} · {melhor['descricao']}",
+            "melhor": None if melhor is None else (melhor["descricao"] if melhor["par"] == "CESTA"
+                                                   else f"{melhor['par']} {melhor['timeframe']} · {melhor['descricao']}"),
             "retorno": float(parte[-1] - 1), "retorno_bh": mercado_janela,
             "ganhou": bool(parte[-1] - 1 > mercado_janela),
         })

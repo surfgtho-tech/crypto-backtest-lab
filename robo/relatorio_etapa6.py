@@ -163,16 +163,18 @@ def _secao_sorte(info):
     linhas = []
     for c in sv["candidatas"]:
         passou = c["dsr"] is not None and c["dsr"] >= info["parametros"]["confianca"]
-        linhas.append([c["par"], c["timeframe"], c["descricao"], "sobreviveu" if c["sobrevivente"] else "reprovada",
+        sim, nao = info.get("rotulos_sobrevivente", ("Etapa 3", "sobreviveu", "reprovada"))[1:]
+        linhas.append([c["par"], c["timeframe"], c["descricao"], sim if c["sobrevivente"] else nao,
                        num(c["sharpe_ano"], 2), pct(c["psr"], 0, sinal=False), pct(c["dsr"], 0, sinal=False),
                        "parece real" if passou else "pode ser sorte"])
-    tabela = (_tabela(["Par", "Vela", "Estratégia", "Etapa 3", "Sharpe ao ano", "Chance sem descontar",
+    coluna = info.get("rotulos_sobrevivente", ("Etapa 3",))[0]
+    tabela = (_tabela(["Par", "Vela", "Estratégia", coluna, "Sharpe ao ano", "Chance sem descontar",
                        "Chance descontando os testes", "Veredito"], linhas, "t6-dsr")
               if linhas else '<p class="nota">Nenhuma candidata da etapa 2 está na grade atual do config.py.</p>')
     return f"""
 <section class="cartao" id="sorte" aria-labelledby="t-sorte">
   <h2 id="t-sorte">1. Sorte ou vantagem?</h2>
-  <p>A etapa 2 testou <b>{milhar(sv['testadas'])} combinações</b> no treino ({e(data_br(inicio))} a {e(data_br(fim))}).
+  <p>{e(info.get('origem', 'A etapa 2'))} testou <b>{milhar(sv['testadas'])} combinações</b> no treino ({e(data_br(inicio))} a {e(data_br(fim))}).
     Delas, {milhar(sv['validas'])} fizeram operações suficientes. Como as vizinhas andam juntas (correlação média de
     {e(num(sv['correlacao'], 2))}), elas valem umas <b>{e(milhar(sv['independentes']))} apostas independentes</b>. Com
     tantas apostas, a melhor sairia com Sharpe de <b>{e(num(sv['sharpe_da_sorte_ano'], 2))} ao ano</b> mesmo sem vantagem
@@ -185,7 +187,7 @@ def _secao_sorte(info):
     {faixa}
     {chaves}
   </div>
-  <h3 class="titulo-tabela">As candidatas da etapa 2, descontando os testes</h3>
+  <h3 class="titulo-tabela">{e(info.get('nome_candidatas', 'As candidatas da etapa 2'))}, descontando os testes</h3>
   <p class="nota">Sharpe no treino. Para parecer real, a chance descontando os testes precisa chegar a
     {e(pct(info['parametros']['confianca'], 0, sinal=False))}.</p>
   {tabela}
@@ -197,10 +199,11 @@ def _secao_walk(info, dados):
     met, bh, sorteio = wf["metodo"], wf["buy_hold"], wf["sorteio"]
     tempos = wf["dias"]
     curva, curva_bh = np.asarray(wf["curva"]) * 1000, np.asarray(wf["curva_bh"]) * 1000
-    dados["WF"] = {"wf": _dados_linhas(tempos, [("Buy & hold das moedas", "--serie-neutra", curva_bh, False),
+    nome_bh = info.get("nome_bh", "Buy & hold das moedas")
+    dados["WF"] = {"wf": _dados_linhas(tempos, [(nome_bh, "--serie-neutra", curva_bh, False),
                                                 ("Escolher pela nota (o método)", "--serie-1", curva, False)], "moeda")}
     leg = _legenda([("--serie-1", "Escolher pela nota (o método)", "linha"),
-                    ("--serie-neutra", "Buy & hold das moedas", "linha")])
+                    ("--serie-neutra", nome_bh, "linha")])
     linhas = [[data_br(int(t)), moeda(a), moeda(b)] for t, a, b in zip(tempos, curva, curva_bh)]
     if len(linhas) > 60:
         linhas = linhas[:: max(1, len(linhas) // 60)] + [linhas[-1]]
@@ -291,22 +294,24 @@ def _secao_risco(info):
 def gerar_relatorio(info, caminho):
     sv, wf, p, meta = info["sv"], info["wf"], info["parametros"], info["meta"]
     dados = {"_meta": {"intradiario": False}}
-    corpo = _secao_resumo(info) + _secao_sorte(info) + _secao_walk(info, dados) + _secao_risco(info)
+    corpo = (_secao_resumo(info) + info.get("secao_extra", "") + _secao_sorte(info) + _secao_walk(info, dados)
+             + _secao_risco(info))
     ok = sum(1 for _, s, _ in info["checklist"] if s == "ok")
-    titulo = f"Base estatística: confiança {ok} de {len(info['checklist'])}"
-    subtitulo = (f"O robô se audita: {milhar(sv['testadas'])} combinações testadas, walk-forward em "
-                 f"{len(wf['janelas'])} janelas e {milhar(info['mc']['caminhos'])} anos simulados.")
+    titulo = f"{info.get('titulo_base', 'Base estatística')}: confiança {ok} de {len(info['checklist'])}"
+    subtitulo = info.get("subtitulo") or (
+        f"O robô se audita: {milhar(sv['testadas'])} combinações testadas, walk-forward em "
+        f"{len(wf['janelas'])} janelas e {milhar(info['mc']['caminhos'])} anos simulados.")
     config = "".join(f"<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>" for a, b in [
         ("Corretora", meta["corretora"]),
-        ("Treino da etapa 2", f"{data_br(sv['periodo'][0])} a {data_br(sv['periodo'][1])}"),
+        (info.get("nome_treino", "Treino da etapa 2"), f"{data_br(sv['periodo'][0])} a {data_br(sv['periodo'][1])}"),
         ("Walk-forward", f"escolhe com {p['treino_meses']} meses, opera {p['teste_meses']}"),
         ("Bootstrap", f"{milhar(p['amostras'])} sorteios, blocos de {num(p['bloco'], 0)} dias"),
         ("Confiança exigida", pct(p["confianca"], 0, sinal=False)),
     ])
     glossario = "".join(f"<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>" for a, b in GLOSSARIO)
     json_dados = json.dumps(dados, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    nav = ('<a href="#resumo">Resumo</a><a href="#sorte">Sorte ou vantagem</a><a href="#dados-novos">Dados novos</a>'
-           '<a href="#risco">Risco</a><a href="#glossario">Como ler</a>')
+    nav = ('<a href="#resumo">Resumo</a>' + info.get("nav_extra", "") + '<a href="#sorte">Sorte ou vantagem</a>'
+           '<a href="#dados-novos">Dados novos</a><a href="#risco">Risco</a><a href="#glossario">Como ler</a>')
     pagina = f"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -318,7 +323,7 @@ def gerar_relatorio(info, caminho):
 <body>
 <header class="topo">
   <div class="conteudo">
-    <p class="sobretitulo">Robô cripto · Etapa 6 · base estatística</p>
+    <p class="sobretitulo">{e(info.get('sobretitulo', 'Robô cripto · Etapa 6 · base estatística'))}</p>
     <h1>{e(titulo)}</h1>
     <p class="subtitulo">{e(subtitulo)}</p>
     <dl class="config">{config}</dl>

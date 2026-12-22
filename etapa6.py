@@ -168,7 +168,7 @@ def sorte_ou_vantagem(m, meta, candidatas, sobreviventes, cfg, p, rng):
     melhor = None
     if spa["melhor"] is not None:
         linha = m.combos.loc[int(validas[spa["melhor"]])]
-        melhor = f"{linha['par']} {linha['timeframe']} · {linha['descricao']}"
+        melhor = nome_da_combinacao(linha)
     return {
         "periodo": (int(m.dias[a]), int(m.dias[b - 1])),
         "dias": int(b - a),
@@ -207,6 +207,11 @@ def carteira_no_guardado(m, meta, fatias, taxa, slippage):
     return np.r_[total[0] - 1, total[1:] / total[:-1] - 1], fora
 
 
+def nome_da_combinacao(c):
+    """"SOL/USDT 4h · Médias 15/50..." nas etapas por moeda; só o nome nas estratégias da cesta."""
+    return c["descricao"] if c["par"] == "CESTA" else f"{c['par']} {c['timeframe']} · {c['descricao']}"
+
+
 def montar_checklist(sv, wf, mc, fonte_mc, p, limite_queda):
     alfa = 1 - p["confianca"]
     itens = []
@@ -221,7 +226,7 @@ def montar_checklist(sv, wf, mc, fonte_mc, p, limite_queda):
     itens.append((
         "Alguma candidata resiste à correção pelo número de testes",
         "ok" if melhor and melhor["dsr"] >= p["confianca"] else "problema",
-        (f"a melhor, {melhor['par']} {melhor['timeframe']} · {melhor['descricao']}, tem "
+        (f"a melhor, {nome_da_combinacao(melhor)}, tem "
          f"{pct(melhor['dsr'], 0, sinal=False)} de chance de ser real depois de descontar a sorte "
          f"(precisa de {pct(p['confianca'], 0, sinal=False)})") if melhor else "nenhuma candidata para medir"))
     acima = wf["melhor_que_sorteio"]
@@ -248,36 +253,39 @@ def montar_checklist(sv, wf, mc, fonte_mc, p, limite_queda):
     return itens
 
 
-def conclusao(itens):
+PROXIMO_PASSO = ("Não é defeito do código, é o que falta de dados: mais moedas e mais ideias (o próximo bloco) dão "
+                 "ao teste o poder de separar sorte de vantagem.")
+
+
+def conclusao(itens, proximo=PROXIMO_PASSO):
     ok = sum(1 for _, s, _ in itens if s == "ok")
     if ok == len(itens):
         return ("Os números sustentam o robô: a vantagem resiste à correção pelos testes, se repete em dados novos e o "
                 "risco cabe no limite. O próximo passo é provar isso ao vivo, no paper trading, por meses.")
     if itens[0][1] != "ok" and itens[1][1] != "ok":
         return ("Ainda não dá para confiar que o robô opere sozinho: com tanta coisa testada, o que a mineração achou "
-                "cabe dentro do que a sorte produz. Não é defeito do código, é o que falta de dados: mais moedas e "
-                "mais ideias (o próximo bloco) dão ao teste o poder de separar sorte de vantagem.")
+                "cabe dentro do que a sorte produz. " + proximo)
     return (f"{ok} de {len(itens)} itens passaram: há sinais de vantagem, mas não o bastante para o robô operar sozinho. "
             "Os itens que falharam mostram onde trabalhar antes do paper trading.")
 
 
-def imprimir_resumo(sv, wf, mc, fonte_mc, itens):
+def imprimir_resumo(sv, wf, mc, fonte_mc, itens, origem="no treino da etapa 2", nome_bh="buy & hold das moedas"):
     spa = sv["spa"]
-    print("\nSorte ou vantagem (no treino da etapa 2):")
+    print(f"\nSorte ou vantagem ({origem}):")
     print(f"  {milhar(sv['testadas'])} combinações testadas; {milhar(sv['validas'])} com operações suficientes, que "
           f"valem umas {milhar(sv['independentes'])} apostas independentes.")
     print(f"  Só por sorte, a melhor delas teria Sharpe de {num(sv['sharpe_da_sorte_ano'], 2, menos='-')} ao ano.")
     print(f"  Teste de Hansen: p = {num(spa['p'], 2)} (abaixo de 0,05, a sorte dificilmente explica)")
     if sv["candidatas"]:
-        print("  Candidatas da etapa 2 (Sharpe ao ano no treino -> chance de ser real descontando os testes):")
+        print("  Candidatas (Sharpe ao ano no treino -> chance de ser real descontando os testes):")
         for c in sv["candidatas"]:
             marca = "  (sobrevivente)" if c["sobrevivente"] else ""
-            print(f"    {c['par']} {c['timeframe']} · {c['descricao']}: {num(c['sharpe_ano'], 2, menos='-')} -> "
+            print(f"    {nome_da_combinacao(c)}: {num(c['sharpe_ano'], 2, menos='-')} -> "
                   f"{pct(c['dsr'], 0, sinal=False)}{marca}")
     met, bh = wf["metodo"], wf["buy_hold"]
     print(f"\nWalk-forward ({len(wf['janelas'])} janelas, de {data_br(met['inicio'])} a {data_br(met['fim'])}):")
     print(f"  Método: {pct(met['retorno'], 1, menos='-')} (queda máxima {pct(met['queda_maxima'], 0, menos='-')}) · "
-          f"buy & hold das moedas: {pct(bh['retorno'], 1, menos='-')} · ganhou de "
+          f"{nome_bh}: {pct(bh['retorno'], 1, menos='-')} · ganhou de "
           f"{pct(wf['melhor_que_sorteio'], 0, sinal=False)} das escolhas no sorteio")
     print(f"\nMonte Carlo ({milhar(mc['caminhos'])} anos possíveis {fonte_mc}):")
     print(f"  Resultado do ano: metade termina acima de {pct(mc['retorno']['p50'], 0, menos='-')}; "

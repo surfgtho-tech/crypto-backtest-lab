@@ -19,8 +19,8 @@ A hands-on lab for building and **honestly testing** crypto trading strategies i
 | 4b. Context filters | Test sentiment and macro brakes on that portfolio | ✅ Done |
 | 5. `deploy_paper` | Run live with fake money (paper trading) | ✅ Done |
 | 6. Statistical base | Is the edge real? Walk-forward, deflated Sharpe, Hansen's test and Monte Carlo | ✅ Done |
-| 7. More data and ideas | Top 20 coins on OKX, derivatives and macro data, new kinds of strategy | 🔜 Next |
-| 8. Radar | The live signals that passed every test, with their odds, sent to Telegram | Planned |
+| 7. More data and ideas | Top 20 coins on OKX, derivatives and macro data, new kinds of strategy | ✅ Done |
+| 8. Radar | The live signals that passed every test, with their odds, sent to Telegram | 🔜 Next |
 | 9. Self-improvement | Monthly re-mining; a new rule replaces the old one only with out-of-sample proof | Planned |
 | 10. Circuit breakers | Loss limits per day, week and month; position size from volatility | Planned |
 | 11. Demo account | Real orders on the exchange's demo account (OKX), still with fake money | Planned |
@@ -192,11 +192,21 @@ Testing thousands of combinations always finds one that looks brilliant. Stage 6
 - **Monte Carlo**: 10,000 one-year paths of the stage 4 portfolio, built from blocks of its days, give the spread of yearly results and drawdowns. The 1-in-20 drawdown is saved in `resultados/estatistica_etapa6.json` for the circuit breakers.
 - **Report** (`robo/relatorio_etapa6.py`): a five-item confidence checklist, each candidate's chance of being real with and without discounting the tests, where luck alone reaches against the best combination, the walk-forward curve with window by window results, and the Monte Carlo spreads. Thresholds are in `config.py`.
 
-Results of the first run on real data: coming soon.
+**First run on real data (5 coins, 22 Dec 2026): 2 of 5.** 4,720 combinations were worth about 1,421 independent bets, and luck alone would give the best of them an annual Sharpe of 1.85. The best rule (SOL 4h, EMA 15/50 with a 200 trend filter) had 1.91, so after discounting the tests it has a 54% chance of being real; Hansen's p was 0.80. On new data the method made +9.0% against −15.4% for buy & hold, but choosing by score lost to 87% of random choices: the gain came from sitting out the fall, not from choosing well. The risk passed (a 1-in-20 year falls 30%, inside the 35% limit). This is why stage 7 tests fewer ideas on more coins and more years.
+
+## Stage 7: more data and ideas (the coin basket)
+
+Stage 6 showed what was missing: thousands of variations on 5 coins could not beat luck. Stage 7 goes the other way: **few ideas with a research basis, on more coins and more years of data**, and the same audit.
+
+- **The universe** (`robo/universo.py`): the 20 coins with the most 24-hour volume on the exchange the robot will trade on (OKX's EEA entity, `myokx`, MiCA-licensed), in USDC pairs, without stablecoins or wrapped coins. History comes from the longer USDT pairs of the research exchange (USDT and USDC both track the dollar). If OKX does not answer, the research exchange's volume is used and the report says so. Choosing today's biggest coins favours the past, so the fair benchmark is the equal-weight basket of the same coins, which has the same bias.
+- **Data**: daily candles since 2021, plus three context series used only after they were published: the VIX (FRED, from the next day), the Fed's broad dollar index (FRED, 10 days later, because it is published with a lag) and the BTC perpetual funding rate (public futures data from Binance, Bybit or OKX, same day).
+- **The ideas** (`robo/rotacao.py`): **relative strength** (every Sunday close, hold the top K coins by return over the last L days from Monday's open, optionally only those above their 50-day average), the most documented effect in crypto (Liu, Tsyvinski & Wu, *Journal of Finance*, 2022); and **breakout with abnormal volume** (buy a coin closing at an N-day high with X times its normal volume, exit after H days or at a 10% stop, up to 5 positions). Each can have a context brake: high VIX, a rising dollar or euphoric funding sends relative strength to cash and blocks new breakout entries. 96 combinations in all, each counted as a test.
+- **Same engine rules**: decide at the close, execute at the next open, fee and a higher 0.2% slippage on every order, stops checked on the daily low. Tests check that a wild future changes no past value.
+- **The stage 6 audit, unchanged**: deflated Sharpe and Hansen's test on 2021 to June 2025, a check of each candidate against the basket in the hold-out period, a walk-forward of the robot choosing by itself every 3 months, and a Monte Carlo of that process. `resultados/estrategias_etapa7.json` keeps the universe, the checklist and what the robot would choose today, for the next stages.
 
 ## How to run
 
-**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3, 4, 4b, 5, 5s or 6). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser. `5s` keeps paper trading on, one round per hour, while the window stays open.
+**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3, 4, 4b, 5, 5s, 6 or 7). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser. `5s` keeps paper trading on, one round per hour, while the window stays open.
 
 **Mac / Linux:** `sh rodar_mac_linux.sh`
 
@@ -204,7 +214,7 @@ Everything you would want to change (pairs, candle size, dates, costs, strategy 
 
 ## Quality and testing
 
-The project is covered by **190 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
+The project is covered by **223 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
 
 - **Unit tests with hand-computed expectations**: next-open execution, fees, slippage, stop fills, gaps below the stop, positions still open at the end, buy & hold costs.
 - **An independent re-implementation** of the same rules, cross-checked on random price data.
@@ -217,7 +227,8 @@ The project is covered by **190 automated tests** in [`testes/`](testes), run by
 - **Stage 4b checks**: parsing both data sources as they really answer (including FRED's missing days), a daily value reaching only the decisions after it was published, a filter that always allows changing nothing and one that always blocks leaving no trades, every filtered buy coming from a real signal on an allowed candle, fake filters that keep the number of blocked days, and results matching stages 2 and 3 exactly when no filter is on.
 - **Stage 5 checks**, against a fake exchange whose clock moves forward and whose live price differs from the candle's open: the paper account making exactly the backtest's decisions round after round, the robot switched off for a while and recovering its orders at the candle's open, a second round in the same hour changing nothing, a stop hit and a stop gapped through, a missing live price, a tampered trade caught by the reconciliation, the always-on loop surviving an internet outage, the account lock, and every checklist state.
 - **Stage 6 checks**: the return matrix matching stage 2's mining to 12 significant digits, positions left open at the end without a forced sale, the expected maximum Sharpe against simulation, Hansen's test calling pure noise an edge in at most 6 of 40 trials and finding a planted one, a good combination passing alone and failing among 500 noise ones, the walk-forward never looking ahead (a wild future changes no choice), picking only a planted plateau of real edge and beating 95% of random picks, and switching costs computed like the engine.
-- **End-to-end tests** for every stage (download → backtest, mining, funnel, portfolio or filters → report, rounds of paper trading, the statistical audit), including stages 2, 3, 4 and 4b run back to back, a data source that is down, plus checks of the data embedded in the reports and of the saved candidates, survivors, portfolio and filters.
+- **Stage 7 checks**: the basket engine against hand-computed fills, fees, stops and time exits, a wild future changing no past value, context brakes switching on only after publication (the VIX the next day, the dollar 10 days later), the universe leaving out stablecoins, perpetuals, inactive markets and other quote currencies, the fallback when OKX does not answer, and funding downloaded in batches with a fallback exchange.
+- **End-to-end tests** for every stage (download → backtest, mining, funnel, portfolio or filters → report, rounds of paper trading, the statistical audit, the coin basket), including stages 2, 3, 4 and 4b run back to back, a data source that is down, plus checks of the data embedded in the reports and of the saved candidates, survivors, portfolio and filters.
 
 ```
 python -m pip install -r requirements.txt pytest
@@ -235,6 +246,7 @@ etapa4.py            stage 4: portfolio of the survivors on the hold-out period
 etapa4b.py           stage 4b: sentiment and macro filters on the portfolio
 etapa5.py            stage 5: paper trading rounds, once or every hour
 etapa6.py            stage 6: statistical base (luck or edge, walk-forward, Monte Carlo)
+etapa7.py            stage 7: the coin basket (universe, context, relative strength, breakout)
 robo/dados.py        data download (ccxt), cache, offline mode
 robo/estrategias.py  strategies (signals only) and their indicators
 robo/backtest.py     backtest engine, metrics, buy & hold, plain-language takeaways
@@ -247,6 +259,8 @@ robo/paper.py        the fake account: orders live or recovered, stops, reconcil
 robo/matriz.py       every combination over the whole history, day by day
 robo/estatistica.py  Sharpe, deflated Sharpe, Hansen's test, stationary bootstrap, Monte Carlo
 robo/walkforward.py  choose with the past, trade the next months, repeat; and the same choosing at random
+robo/universo.py     the coins the robot will be able to trade, ranked by volume on OKX
+robo/rotacao.py      basket strategies: relative strength and breakout, with context brakes
 robo/formato.py      numbers and dates written the Brazilian way
 robo/navegador.py    opens the report, and says where it is if the browser stays behind
 robo/relatorio.py    stage 1 HTML report

@@ -11,8 +11,8 @@
 | 4b. Filtros | Testa freios de sentimento e macro nessa carteira | ✅ Pronta |
 | 5. `deploy_paper` | Roda ao vivo com dinheiro de mentira (paper trading) | ✅ Pronta |
 | 6. Base estatística | A vantagem é real? Walk-forward, Sharpe deflacionado, teste de Hansen e Monte Carlo | ✅ Pronta |
-| 7. Mais dados e ideias | Top 20 moedas da OKX, dados de derivativos e macro, novos tipos de estratégia | Próxima |
-| 8. Radar | Os sinais ativos que passaram em tudo, com a chance de cada um, avisando no Telegram | Depois |
+| 7. Mais dados e ideias | Top 20 moedas da OKX, dados de derivativos e macro, novos tipos de estratégia | ✅ Pronta |
+| 8. Radar | Os sinais ativos que passaram em tudo, com a chance de cada um, avisando no Telegram | Próxima |
 | 9. Aprende sozinho | Refaz a mineração todo mês; a regra nova só entra com prova em dados novos | Depois |
 | 10. Disjuntores | Limites de perda por dia, semana e mês; tamanho da posição pela volatilidade | Depois |
 | 11. Conta demo | Ordens de verdade na conta demo da corretora (OKX), ainda com dinheiro de mentira | Depois |
@@ -22,7 +22,7 @@
 
 1. **Instale o Python** (só uma vez): baixe em <https://www.python.org/downloads/>, abra o instalador e **marque "Add python.exe to PATH"** antes de clicar em *Install Now*.
 2. **Extraia o zip** numa pasta, por exemplo `Documentos\robo` (botão direito no zip → *Extrair tudo*).
-3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3**, **4**, **4b**, **5**, **5s** ou **6**).
+3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3**, **4**, **4b**, **5**, **5s**, **6** ou **7**).
    - Na primeira vez ele prepara tudo (1 a 2 minutos) e depois baixa os preços (mais 1 a 3 minutos).
    - No fim, o relatório abre sozinho no navegador. Se ele não aparecer na frente, procure o navegador na barra de tarefas (ou dê dois cliques no arquivo do relatório, dentro da pasta `resultados`).
    - Se aparecer "O Windows protegeu o computador", clique em *Mais informações* → *Executar assim mesmo*. É o aviso padrão para arquivos baixados da internet.
@@ -119,13 +119,28 @@ O relatório `resultados/relatorio_etapa6.html` termina num checklist de **confi
 
 Para mudar os números, edite `WF_TREINO_MESES`, `WF_TESTE_MESES`, `WF_MINIMO_OPERACOES`, `WF_SORTEIOS`, `WF_MELHOR_QUE_SORTEIO`, `BOOTSTRAP_AMOSTRAS`, `BOOTSTRAP_BLOCO_DIAS`, `MONTE_CARLO_CAMINHOS` e `CONFIANCA_MINIMA` no `config.py`.
 
+**Primeira rodada com dados reais (5 moedas, 22/12/2026): 2 de 5.** As 4.720 combinações valeram umas 1.421 apostas independentes, e só a sorte já daria Sharpe de 1,85 à melhor. A melhor regra (SOL 4h, médias 15/50 com filtro 200) fez 1,91: descontando os testes, 54% de chance de ser real; o teste de Hansen deu 0,80. Nos dados novos, o método fez +9,0% contra −15,4% do buy & hold, mas escolher pela nota perdeu de 87% das escolhas no sorteio: o ganho veio de ficar fora na queda, não de escolher bem. O risco passou (em 1 de cada 20 anos, a queda chega a 30%, dentro do limite de 35%). É por isso que a etapa 7 testa menos ideias em mais moedas e mais anos.
+
+## Etapa 7: mais dados e ideias (a cesta de moedas)
+
+A etapa 6 mostrou o que faltava. Aqui o caminho é o contrário: **poucas ideias com base em pesquisa, em mais moedas e mais anos de dados**, com a mesma auditoria.
+
+1. **O universo:** as 20 moedas com mais volume na corretora onde o robô vai operar (a OKX da Europa, com licença MiCA), em pares USDC, sem stablecoins nem moedas "embrulhadas". O histórico vem dos pares em USDT da corretora de pesquisa, que andam junto. Se a OKX não responder, o robô usa o volume da corretora de pesquisa e avisa. As moedas ficam salvas em `resultados/universo_etapa7.json`.
+2. **Os dados:** velas diárias desde 2021 e três séries de contexto, cada uma só depois de publicada: o VIX (o medo da bolsa americana, no dia seguinte), o índice do dólar do Fed (10 dias depois, porque sai com atraso) e o funding dos contratos de bitcoin (no mesmo dia).
+3. **As ideias:** **força relativa** (todo domingo, as moedas que mais subiram nas últimas semanas; com "tendência", só as que estão acima da própria média de 50 dias) e **explosão** (a moeda que fecha na maior alta de N dias com volume muito acima do normal; sai em alguns dias ou com 10% de queda). Cada uma pode ter um freio de contexto: com o VIX alto, o dólar subindo forte ou o funding eufórico, a força relativa vai para o caixa e a explosão não compra. São 96 combinações, e cada uma conta como um teste.
+4. **A auditoria da etapa 6, igualzinha:** sorte ou vantagem no treino (2021 a junho de 2025), cada candidata contra a cesta no período guardado, o walk-forward do robô escolhendo sozinho e o Monte Carlo. O relatório fica em `resultados/relatorio_etapa7.html`.
+
+Escolher as maiores moedas de hoje favorece o passado: quem quebrou no caminho não aparece. Por isso a comparação justa é com a cesta dessas mesmas moedas, que tem o mesmo viés.
+
+Para mudar os números, edite a parte "ETAPA 7" do `config.py` (universo, freios e as ideias em `BUSCA_ETAPA7`).
+
 ## Onde fica cada coisa
 
 | Arquivo ou pasta | O que é |
 |---|---|
 | `config.py` | as configurações (o único arquivo que você precisa mexer) |
-| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py`, `etapa4b.py`, `etapa5.py`, `etapa6.py` | os programas de cada etapa |
-| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, `contexto.py` (sentimento e Nasdaq), `filtros.py`, `paper.py` (a conta de mentira), `matriz.py`, `estatistica.py` e `walkforward.py` (a etapa 6), e os relatórios |
+| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py`, `etapa4b.py`, `etapa5.py`, `etapa6.py`, `etapa7.py` | os programas de cada etapa |
+| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, `contexto.py` (sentimento e Nasdaq), `filtros.py`, `paper.py` (a conta de mentira), `matriz.py`, `estatistica.py` e `walkforward.py` (a etapa 6), `universo.py` e `rotacao.py` (a etapa 7), e os relatórios |
 | `dados/` | os preços baixados, em CSV (abre no Excel) |
 | `resultados/` | relatórios, operações de cada par, a tabela com todas as combinações da mineração, as candidatas, as sobreviventes e a carteira |
 | `testes/` | testes automáticos que conferem as contas |
@@ -157,6 +172,6 @@ No Windows, dentro da pasta (Terminal ou Prompt de Comando):
 .venv\Scripts\python -m pytest testes
 ```
 
-No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 190 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, a garantia de que a mineração não usa o período guardado, o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem) a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão) os filtros da etapa 4b (nenhum valor usado antes de ser publicado, filtros que só cancelam compras e filtros de mentira que bloqueiam a mesma quantidade de dias) o paper trading da etapa 5 (a conta ao vivo tomando as mesmas decisões do backtest, ordens recuperadas depois do PC desligado e a internet caindo sem desligar o robô) e a base estatística da etapa 6 (a matriz batendo com a mineração da etapa 2, o teste de Hansen quase nunca confundindo acaso com vantagem e achando uma vantagem plantada, e o walk-forward sem olhar o futuro, achando só a vantagem plantada).
+No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 223 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão, as estratégias, a garantia de que a mineração não usa o período guardado, o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem) a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão) os filtros da etapa 4b (nenhum valor usado antes de ser publicado, filtros que só cancelam compras e filtros de mentira que bloqueiam a mesma quantidade de dias) o paper trading da etapa 5 (a conta ao vivo tomando as mesmas decisões do backtest, ordens recuperadas depois do PC desligado e a internet caindo sem desligar o robô) e a base estatística da etapa 6 (a matriz batendo com a mineração da etapa 2, o teste de Hansen quase nunca confundindo acaso com vantagem e achando uma vantagem plantada, e o walk-forward sem olhar o futuro, achando só a vantagem plantada) e a cesta da etapa 7 (custos e stops conferidos com contas feitas à mão e freios que só valem depois de publicados).
 
 > **Para quando chegar a hora de operar da Irlanda:** as grandes corretoras na União Europeia tiraram os pares à vista em USDT (regra MiCA). Para testar, USDT é ótimo porque tem o histórico mais longo; para operar, a gente vai usar pares em USDC ou EUR.

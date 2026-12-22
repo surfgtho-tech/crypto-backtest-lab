@@ -39,9 +39,10 @@ echo    4b - Etapa 4b: testar filtros de sentimento e macro na carteira
 echo    5 - Etapa 5: paper trading - uma rodada agora, com dinheiro de mentira
 echo    5s - Etapa 5 sempre ligada: uma rodada por hora - deixe esta janela aberta
 echo    6 - Etapa 6: base estatistica - o robo se audita: sorte ou vantagem
+echo    7 - Etapa 7: mais dados e ideias - a cesta das 20 moedas da OKX
 echo.
 set "ETAPA="
-set /p "ETAPA=Digite 1, 2, 3, 4, 4b, 5, 5s ou 6 e aperte Enter: "
+set /p "ETAPA=Digite 1, 2, 3, 4, 4b, 5, 5s, 6 ou 7 e aperte Enter: "
 if not defined ETAPA set "ETAPA=1"
 if "%ETAPA%"=="1" goto :rodar
 if "%ETAPA%"=="2" goto :rodar
@@ -51,6 +52,7 @@ if /i "%ETAPA%"=="4b" goto :rodar
 if "%ETAPA%"=="5" goto :rodar
 if /i "%ETAPA%"=="5s" goto :sempre
 if "%ETAPA%"=="6" goto :rodar
+if "%ETAPA%"=="7" goto :rodar
 goto :etapa_invalida
 
 :rodar
@@ -73,7 +75,7 @@ exit /b 0
 
 :etapa_invalida
 echo.
-echo  Essa etapa nao existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s ou 6.
+echo  Essa etapa nao existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6 ou 7.
 echo.
 pause
 exit /b 1
