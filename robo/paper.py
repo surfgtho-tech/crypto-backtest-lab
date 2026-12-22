@@ -23,7 +23,7 @@ from . import backtest as bt
 from . import filtros as modulo_filtros
 from .contexto import em_ms
 from .estrategias import ESTRATEGIAS
-from .formato import pct
+from .formato import pct, preco_exato
 
 VERSAO = 1
 MINUTO = 60_000
@@ -166,16 +166,16 @@ def avancar(f, velas, entrada, saida, taxa, slippage, agora_ms, preco_agora):
             # 1) ordem marcada no fechamento anterior: executa na abertura desta vela (o robô estava desligado)
             if f["pendente"] == "vender" and f["aberta"] is not None:
                 _vender(f, ts[k], abre[k], "sinal", "recuperada", taxa, slippage, None)
-                eventos.append(f"vendeu a {abre[k]:.6g} (recuperada)")
+                eventos.append(f"vendeu a {preco_exato(abre[k])} (recuperada)")
             elif f["pendente"] == "comprar" and f["aberta"] is None:
                 _comprar(f, ts[k], abre[k], "recuperada", taxa, slippage, None)
-                eventos.append(f"comprou a {abre[k]:.6g} (recuperada)")
+                eventos.append(f"comprou a {preco_exato(abre[k])} (recuperada)")
             f["pendente"] = None
             # 2) stop: o preço encostou no limite durante a vela?
             if f["aberta"] is not None and f["stop"] is not None and minima[k] <= f["stop"]:
                 base = min(abre[k], f["stop"])
                 _vender(f, ts[k], base, "stop", "stop", taxa, slippage, None)
-                eventos.append(f"stop a {base:.6g}")
+                eventos.append(f"stop a {preco_exato(base)}")
             # 3) sinal no fechamento -> ordem na próxima abertura
             if f["aberta"] is not None:
                 f["pendente"] = "vender" if saida[k] else None
@@ -194,10 +194,10 @@ def avancar(f, velas, entrada, saida, taxa, slippage, agora_ms, preco_agora):
             atraso = round((agora_ms - vela_aberta) / MINUTO, 1)
             if f["pendente"] == "vender" and f["aberta"] is not None:
                 _vender(f, vela_aberta, preco, "sinal", "ao vivo", taxa, slippage, atraso)
-                eventos.append(f"VENDEU a {preco:.6g} (ao vivo, {atraso:g} min depois da abertura)")
+                eventos.append(f"VENDEU a {preco_exato(preco)} (ao vivo, {atraso:g} min depois da abertura)")
             elif f["pendente"] == "comprar" and f["aberta"] is None:
                 _comprar(f, vela_aberta, preco, "ao vivo", taxa, slippage, atraso, abertura)
-                eventos.append(f"COMPROU a {preco:.6g} (ao vivo, {atraso:g} min depois da abertura)")
+                eventos.append(f"COMPROU a {preco_exato(preco)} (ao vivo, {atraso:g} min depois da abertura)")
             f["pendente"] = None
     return eventos
 

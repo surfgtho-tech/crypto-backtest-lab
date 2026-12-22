@@ -19,15 +19,13 @@ from datetime import datetime
 import numpy as np
 
 from . import rotacao
-from .formato import casas_preco, data_br, data_hora_pc, num, pct
+from .formato import data_br, data_hora_pc, pct, preco_exato
 
 DIA = 86_400_000
 NOME_DO_FREIO = {"vix": "VIX", "dolar": "dólar", "funding": "funding"}
 
 
-def preco(x):
-    """Preço como na corretora: pelo menos 2 casas (182,40), mais nas moedas baratas (0,3215)."""
-    return num(x, max(2, casas_preco(x)))
+preco = preco_exato  # pelo menos 2 casas (182,40), mais nas moedas baratas (0,3215)
 
 
 def _chave(par, timeframe, descricao):
@@ -171,7 +169,7 @@ def mensagem(sinais, conf, agora_ms, ultimo_fechamento=None, origem_cesta=None, 
         linhas.append(f"Velas diárias fechadas até {e(data_br(ultimo_fechamento))}.")
     linhas.append(f"Auditoria: {e(auditoria)} ({e(selo)}).")
     if disjuntor:
-        linhas.append(e(disjuntor))
+        linhas += [e(x) for x in disjuntor.split("\n")]
     if novidades:
         linhas.append("\n<b>Novidades</b>")
         linhas += [f"• {e(n['texto'])}" for n in novidades]

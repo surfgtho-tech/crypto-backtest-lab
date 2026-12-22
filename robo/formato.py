@@ -50,6 +50,21 @@ def preco(x, menos=MENOS):
     return num(x, casas_preco(x), menos=menos)
 
 
+def preco_exato(x):
+    """Preço de ordem, como na corretora: pelo menos 2 casas (182,40), mais nas moedas baratas (0,3215)."""
+    return num(x, max(2, casas_preco(x)))
+
+
+def quantidade(x, digitos=6):
+    """Quantidades e taxas pequenas, com vírgula e sem notação científica: 0,0000007 · 1,23457."""
+    if x is None or x != x:
+        return "—"
+    texto = f"{x:.{digitos}g}"
+    if "e" in texto:
+        texto = f"{x:.12f}".rstrip("0").rstrip(".")
+    return texto.replace(".", ",")
+
+
 def data_br(ts_ms):
     return datetime.fromtimestamp(ts_ms / 1000, tz=timezone.utc).strftime("%d/%m/%Y")
 

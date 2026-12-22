@@ -34,7 +34,7 @@ import etapa5  # noqa: E402
 import etapa7  # noqa: E402
 from robo import contexto, dados, navegador, paper, radar, rotacao, telegram, universo  # noqa: E402
 from robo import relatorio_etapa8 as relatorio  # noqa: E402
-from robo.formato import data_br  # noqa: E402
+from robo.formato import data_br, moeda, pct  # noqa: E402
 
 ARQUIVO_ETAPA6 = Path("resultados") / "estatistica_etapa6.json"
 ARQUIVO_RELATORIO = Path("resultados") / "relatorio_etapa8.html"
@@ -168,12 +168,21 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, forcar=False, cri
     arquivo_estado = pasta_paper / "radar_estado.json"
     estado = _ler_json(arquivo_estado) or {}
     protecao = _ler_json(pasta_paper / "disjuntores_paper.json")  # a etapa 10, se já rodou
-    eventos = list((aprendizado or {}).get("eventos") or [])
-    eventos += [{"ms": h["ms"], "tipo": "disjuntor", "texto": h["texto"]} for h in (protecao or {}).get("historico", [])]
+    demo = _ler_json(pasta_paper / "conta_demo.json")  # a etapa 11, se já rodou
+    protecao_demo = _ler_json(pasta_paper / "disjuntores_demo.json")
+    eventos = list((aprendizado or {}).get("eventos") or []) + list((demo or {}).get("eventos") or [])
+    for estado_dj, conta_nome in ((protecao, "Conta de mentira"), (protecao_demo, "Conta demo")):
+        eventos += [{"ms": h["ms"], "tipo": "disjuntor", "texto": f"{conta_nome}: {h['texto']}"}
+                    for h in (estado_dj or {}).get("historico", [])]
     novidades = radar.novidades_de(sorted(eventos, key=lambda x: x["ms"]), estado)
-    disjuntor = None
+    linhas = []
     if protecao:
-        disjuntor = "Conta de mentira · " + protecao_frase(protecao)
+        linhas.append("Conta de mentira · " + protecao_frase(protecao))
+    if demo and demo.get("rodadas"):
+        ultimo = demo["rodadas"][-1]["total"]
+        linhas.append(f"Conta demo (OKX): {moeda(ultimo)} {demo.get('cotacao', 'USDC')} "
+                      f"({pct(ultimo / demo['capital'] - 1)})" + (f" · {protecao_frase(protecao_demo)}" if protecao_demo else ""))
+    disjuntor = "\n".join(linhas) or None
     texto = radar.mensagem(sinais, conf, agora_ms, int(cesta.dias[-1]), origem_cesta, novidades, disjuntor)
     chaves, problema = telegram.carregar(p["chaves"])
     configurado = bool(chaves and chaves[1])
@@ -221,8 +230,10 @@ def protecao_frase(estado):
 
 
 def rodada_completa(cfg, pasta_base, abrir, **kw):
-    """O paper trading (se a conta existir), o aprendizado (uma vez por fechamento diário), os disjuntores e o radar."""
-    import etapa9  # aqui dentro: a etapa 9 também usa funções desta etapa
+    """O paper trading (se a conta existir), o aprendizado (uma vez por fechamento diário), os disjuntores, a conta
+    demo (se a chave existir) e o radar."""
+    import etapa9  # aqui dentro: as etapas 9 a 11 também usam funções desta etapa
+    criar_okx = kw.pop("criar_okx", None)
 
     _, pasta_paper = etapa5.validar(cfg)
     if (pasta_paper / "conta.json").exists():
@@ -247,6 +258,18 @@ def rodada_completa(cfg, pasta_base, abrir, **kw):
             print(protecao_frase(estado) + "\n")
     except SystemExit as erro:
         print(f"Disjuntores nesta rodada: {etapa5._primeira_frase(erro)}.\n")
+    import etapa11
+    from robo import corretora
+    if corretora.carregar_chaves(etapa11.validar(cfg)["chaves"], "okx_demo.json")[0]:
+        try:
+            etapa11.executar(cfg, pasta_base, abrir=False, criar=criar_okx, criar_corretora=kw.get("criar_corretora"),
+                             baixar=kw.get("baixar"), criar_derivativos=kw.get("criar_derivativos"),
+                             agora_ms=kw.get("agora_ms"))
+        except SystemExit as erro:
+            print(f"\nConta demo nesta rodada: {etapa5._primeira_frase(erro)}.")
+        except corretora.ErroDaCorretora as erro:
+            print(f"\nConta demo nesta rodada: a corretora não respondeu ({erro}).")
+        print()
     return executar(cfg, pasta_base, abrir=abrir, **kw)
 
 

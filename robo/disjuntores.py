@@ -15,8 +15,8 @@ dia seguinte:
 stops e as saídas de sempre, e pode trocar de moeda com o mesmo dinheiro: a pausa não põe dinheiro novo no
 mercado, mas não desmonta o que já está montado.
 
-O tamanho: cada compra nova usa a fatia × multiplicador, e o multiplicador é VOLATILIDADE_ALVO dividida
-pela volatilidade dos últimos 30 dias, entre TAMANHO_MINIMO e 1. Mercado agitado, compras menores.
+O tamanho: cada moeda vale o tamanho normal × multiplicador, e o multiplicador é VOLATILIDADE_ALVO dividida
+pela volatilidade dos últimos 30 dias dela, entre TAMANHO_MINIMO e 1. Mercado agitado, posições menores.
 """
 
 from datetime import datetime, timezone
@@ -158,7 +158,7 @@ def simular(m, colunas, limites, alvo, minimo, janela, taxa, slippage):
     se sabia: compras bloqueadas nas pausas (a estratégia que ia entrar fica em caixa até a próxima saída
     dela), a parada pela queda (vende tudo e fica parada até o fim) e o tamanho pela volatilidade da
     própria conta (na simulação o multiplicador vale para a carteira inteira, todo dia, pagando o custo
-    de ajustar; ao vivo ele vale para as compras novas).
+    de ajustar; ao vivo, na etapa 11, cada moeda tem o próprio, conferido a cada fechamento).
     """
     colunas = list(colunas)
     n, t_dias = len(colunas), len(m.dias)

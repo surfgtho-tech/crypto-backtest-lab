@@ -276,3 +276,23 @@ QUEDA_PARA_PARAR = None
 VOLATILIDADE_ALVO = 0.60
 VOLATILIDADE_JANELA_DIAS = 30
 TAMANHO_MINIMO = 0.25
+
+
+# ================================================================
+#  ETAPA 11 — CONTA DEMO DA OKX
+# ================================================================
+
+# Arquivo com a chave DEMO da OKX. None = o lugar padrão, FORA da pasta do projeto:
+#   <sua pasta de usuário>/robo-cripto-chaves/okx_demo.json
+# O passo a passo para criar a chave demo está no LEIA-ME. O robô nunca mostra a chave na tela.
+OKX_DEMO_CHAVES = None
+# Quantos USDC da conta demo o robô usa (o resto da conta demo fica de fora).
+DEMO_CAPITAL = 1000.0
+# Diferenças menores que isto (da conta) não viram ordem: evita pagar taxa por pouco.
+DEMO_TOLERANCIA = 0.02
+# O checklist "Pronto para dinheiro de verdade?": dias de conta demo, ordens executadas, parte máxima de
+# ordens recusadas e a diferença máxima entre a conta demo e o backtest das mesmas estratégias.
+DEMO_DIAS_MINIMOS = 60
+DEMO_ORDENS_MINIMAS = 20
+DEMO_RECUSADAS_MAXIMO = 0.05
+DEMO_DIFERENCA_MAXIMA = 0.03

@@ -31,8 +31,8 @@ GLOSSARIO = [
     ("Parada pela queda", "A conta caiu, desde o topo, mais que a queda de 1 em 20 anos do Monte Carlo (ou que o limite "
                           "da carteira, o que vier primeiro). Vende tudo e para. Só volta quando você religa (opção 10r)."),
     ("PARAR.txt", "A opção 10p cria esse arquivo na pasta do paper: tudo para na hora, até você religar."),
-    ("Tamanho pela volatilidade", "Cada compra nova usa a fatia vezes o multiplicador: a volatilidade alvo dividida pela "
-                                  "dos últimos 30 dias, entre o tamanho mínimo e 100%."),
+    ("Tamanho pela volatilidade", "Cada moeda vale o tamanho normal vezes o multiplicador: a volatilidade alvo dividida "
+                                  "pela dos últimos 30 dias dela, entre o tamanho mínimo e 100%."),
 ]
 
 
@@ -122,7 +122,7 @@ def _secao_historico(sim, dados):
     nomes = "; ".join(x["descricao"] for x in sim["estrategias"]) or "nenhuma (em caixa)"
     aviso = ('<p class="nota">As regras da campeã foram escolhidas olhando parte deste período: o teste mostra como os '
              'disjuntores agem, não prova lucro. Na simulação, o tamanho pela volatilidade vale para a carteira inteira, '
-             'todo dia; ao vivo, ele vale para as compras novas.</p>')
+             'todo dia; ao vivo (etapa 11), cada moeda tem o próprio, conferido a cada fechamento.</p>')
     limites = sim["limites"]
     regra = (f"Limites: dia {pct(-limites['dia'])}, semana {pct(-limites['semana'])}, mês {pct(-limites['mes'])}, "
              f"parada em {pct(-limites['queda'])} ({sim['limite_de_onde']}).")

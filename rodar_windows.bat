@@ -49,9 +49,11 @@ echo    9v - Voltar para a campea anterior da etapa 9
 echo    10 - Etapa 10: disjuntores - limites de perda e tamanho das compras
 echo    10p - PARAR TUDO agora - o robo nao compra mais ate voce religar
 echo    10r - Religar depois de uma parada
+echo    11 - Etapa 11: conta demo da OKX - uma rodada, com dinheiro de mentira
+echo    11t - Testar a chave demo da OKX - sem mandar nenhuma ordem
 echo.
 set "ETAPA="
-set /p "ETAPA=Digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p ou 10r e aperte Enter: "
+set /p "ETAPA=Digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p, 10r, 11 ou 11t e aperte Enter: "
 if not defined ETAPA set "ETAPA=1"
 if "%ETAPA%"=="1" goto :rodar
 if "%ETAPA%"=="2" goto :rodar
@@ -71,6 +73,8 @@ if /i "%ETAPA%"=="9v" goto :voltar
 if "%ETAPA%"=="10" goto :rodar
 if /i "%ETAPA%"=="10p" goto :parar
 if /i "%ETAPA%"=="10r" goto :religar
+if "%ETAPA%"=="11" goto :rodar
+if /i "%ETAPA%"=="11t" goto :testar_demo
 goto :etapa_invalida
 
 :rodar
@@ -121,9 +125,13 @@ goto :fim
 ".venv\Scripts\python.exe" etapa10.py --religar
 goto :fim
 
+:testar_demo
+".venv\Scripts\python.exe" etapa11.py --testar
+goto :fim
+
 :etapa_invalida
 echo.
-echo  Essa etapa nao existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p ou 10r.
+echo  Essa etapa nao existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p, 10r, 11 ou 11t.
 echo.
 pause
 exit /b 1

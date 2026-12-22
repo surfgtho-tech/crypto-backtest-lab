@@ -8,3 +8,4 @@ __pycache__/
 robo-cripto-chaves/
 telegram.json
 *chave*.json
+okx*.json
