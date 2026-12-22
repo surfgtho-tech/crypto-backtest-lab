@@ -42,7 +42,7 @@ def test_ponta_a_ponta(ambiente, capsys):
     assert len(falso.mensagens()) == 1 and "Aviso (primeira rodada): mensagem enviada" in saida
     texto = falso.mensagens()[0]
     assert texto.startswith("<b>Robô cripto · radar</b>") and "(em observação)" in texto
-    assert "Cesta (etapa 7)" in texto and "Chance de ser real" in texto
+    assert "<b>Cesta · escolhidas pela etapa 7</b>" in texto and "Chance de ser real" in texto
     assert falso.pedidos[0]["campos"]["chat_id"] == "987654321"
     assert "disable_notification" not in falso.pedidos[0]["campos"]  # às 7h já passou do silêncio
 

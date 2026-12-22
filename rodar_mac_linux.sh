@@ -33,11 +33,13 @@ echo "  8 - Etapa 8: radar (o que as estratégias fazem agora, com aviso no Tele
 echo "  8s - Radar sempre ligado (paper trading e radar, uma rodada por hora; deixe o Terminal aberto)"
 echo "  8t - Testar o Telegram (manda uma mensagem de teste para o seu celular)"
 echo "  8c - Descobrir o número da sua conversa com o bot (o chat_id)"
-printf "Digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t ou 8c e aperte Enter: "
+echo "  9 - Etapa 9: aprende sozinho (campeã e desafiantes, com prova em dados novos)"
+echo "  9v - Voltar para a campeã anterior da etapa 9"
+printf "Digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9 ou 9v e aperte Enter: "
 read -r ETAPA
 [ -z "$ETAPA" ] && ETAPA=1
 case "$ETAPA" in
-  1|2|3|4|4b|5|6|7|8) ;;
+  1|2|3|4|4b|5|6|7|8|9) ;;
   4B) ETAPA=4b ;;
   5s|5S)
     # no Mac, o caffeinate impede o computador de dormir enquanto o robô estiver ligado
@@ -52,7 +54,8 @@ case "$ETAPA" in
     exec .venv/bin/python etapa8.py --sempre "$@" ;;
   8t|8T) exec .venv/bin/python etapa8.py --testar-telegram ;;
   8c|8C) exec .venv/bin/python etapa8.py --descobrir-chat ;;
-  *) echo "Essa etapa não existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t ou 8c."; exit 1 ;;
+  9v|9V) exec .venv/bin/python etapa9.py --voltar ;;
+  *) echo "Essa etapa não existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9 ou 9v."; exit 1 ;;
 esac
 
 .venv/bin/python "etapa$ETAPA.py" "$@"

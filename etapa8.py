@@ -34,6 +34,7 @@ import etapa5  # noqa: E402
 import etapa7  # noqa: E402
 from robo import contexto, dados, navegador, paper, radar, rotacao, telegram, universo  # noqa: E402
 from robo import relatorio_etapa8 as relatorio  # noqa: E402
+from robo.formato import data_br  # noqa: E402
 
 ARQUIVO_ETAPA6 = Path("resultados") / "estatistica_etapa6.json"
 ARQUIVO_RELATORIO = Path("resultados") / "relatorio_etapa8.html"
@@ -150,7 +151,13 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, forcar=False, cri
     cesta = rotacao.montar_cesta(velas)
     freios = rotacao.freios(cesta, series, cfg.VIX_ALTO, cfg.DOLAR_SUBINDO, cfg.FUNDING_ALTO)
     chance = radar.chances(e6, e7)
-    sinais = radar.sinais_da_cesta(cesta, freios, e7.get("escolhidas_agora", []), cfg.CAPITAL_INICIAL, cfg.TAXA,
+    aprendizado = _ler_json(pasta_paper / "aprendizado.json")  # a etapa 9, se já rodou, diz qual é a campeã
+    if aprendizado and aprendizado.get("campea") is not None:
+        escolhidas = aprendizado["campea"]["estrategias"]
+        origem_cesta = f"campeã da etapa 9 desde {data_br(aprendizado['campea']['desde'])}"
+    else:
+        escolhidas, origem_cesta = e7.get("escolhidas_agora", []), "escolhidas pela etapa 7"
+    sinais = radar.sinais_da_cesta(cesta, freios, escolhidas, cfg.CAPITAL_INICIAL, cfg.TAXA,
                                    e7["meta"]["slippage"], chance)
     conta_arquivo = pasta_paper / "conta.json"
     if conta_arquivo.exists():
@@ -158,9 +165,10 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, forcar=False, cri
 
     agora_ms = int(agora_ms if agora_ms is not None else time.time() * 1000)
     conf = radar.confiancas(**{"6": e6, "7": e7})
-    texto = radar.mensagem(sinais, conf, agora_ms, int(cesta.dias[-1]))
     arquivo_estado = pasta_paper / "radar_estado.json"
     estado = _ler_json(arquivo_estado) or {}
+    novidades = radar.novidades_de((aprendizado or {}).get("eventos"), estado)
+    texto = radar.mensagem(sinais, conf, agora_ms, int(cesta.dias[-1]), origem_cesta, novidades)
     chaves, problema = telegram.carregar(p["chaves"])
     configurado = bool(chaves and chaves[1])
     if not configurado and chaves:
@@ -170,7 +178,7 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, forcar=False, cri
     if offline:
         avisar, motivo = False, "modo offline não manda mensagem"
     else:
-        avisar, motivo = radar.precisa_avisar(estado, sinais, agora_ms, p["hora_do_resumo"])
+        avisar, motivo = radar.precisa_avisar(estado, sinais, agora_ms, p["hora_do_resumo"], novidades)
         if forcar:
             avisar, motivo = True, "pedido na linha de comando"
     if avisar:
@@ -180,7 +188,7 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, forcar=False, cri
                                             silencioso=em_silencio(agora_ms, p["silencio"]), **extra)
         else:
             enviou, frase = False, f"Telegram não configurado: {problema}"
-        radar.registrar(estado, sinais, agora_ms, p["hora_do_resumo"], motivo, enviou, configurado, frase)
+        radar.registrar(estado, sinais, agora_ms, p["hora_do_resumo"], motivo, enviou, configurado, frase, novidades)
         print(f"  Aviso ({motivo}): {frase}")
     else:
         print(f"  Sem aviso: {motivo}.")
@@ -192,6 +200,7 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, forcar=False, cri
     info = {"sinais": sinais, "confiancas": conf, "texto": radar.texto_simples(texto), "agora_ms": agora_ms,
             "telegram_ok": configurado, "problema_telegram": problema, "historico": estado.get("historico", []),
             "moedas": cesta.moedas, "ultimo_dia": int(cesta.dias[-1]), "tem_paper": conta_arquivo.exists(),
+            "origem_cesta": origem_cesta,
             "silencio": p["silencio"], "hora_do_resumo": p["hora_do_resumo"]}
     caminho = relatorio.gerar_relatorio(info, pasta_base / ARQUIVO_RELATORIO)
     print(f"\nRelatório: {caminho}")
@@ -201,7 +210,9 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, forcar=False, cri
 
 
 def rodada_completa(cfg, pasta_base, abrir, **kw):
-    """O paper trading (se a conta existir) e depois o radar, que lê a conta já atualizada."""
+    """O paper trading (se a conta existir), o aprendizado (uma vez por fechamento diário) e o radar."""
+    import etapa9  # aqui dentro: a etapa 9 também usa funções desta etapa
+
     _, pasta_paper = etapa5.validar(cfg)
     if (pasta_paper / "conta.json").exists():
         try:
@@ -209,6 +220,14 @@ def rodada_completa(cfg, pasta_base, abrir, **kw):
                             baixar=kw.get("baixar"))
         except SystemExit as erro:
             print(f"\nPaper trading nesta rodada: {etapa5._primeira_frase(erro)}.")
+        print()
+    if etapa9.precisa_rodar(cfg, kw.get("agora_ms")):
+        try:
+            etapa9.executar(cfg, pasta_base, abrir=False, criar_corretora=kw.get("criar_corretora"),
+                            baixar=kw.get("baixar"), criar_derivativos=kw.get("criar_derivativos"),
+                            agora_ms=kw.get("agora_ms"))
+        except SystemExit as erro:
+            print(f"\nAprendizado nesta rodada: {etapa5._primeira_frase(erro)}.")
         print()
     return executar(cfg, pasta_base, abrir=abrir, **kw)
 

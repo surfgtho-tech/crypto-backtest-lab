@@ -240,3 +240,21 @@ TELEGRAM_CHAVES = None
 RADAR_HORA_DO_RESUMO = 8
 # Entre estas duas horas, os avisos chegam sem som. None = sempre com som.
 RADAR_SILENCIO = (23, 7)
+
+
+# ================================================================
+#  ETAPA 9 — APRENDE SOZINHO (CAMPEÃ E DESAFIANTES)
+# ================================================================
+
+# A cada quantos dias o robô refaz a escolha da etapa 7 com os 12 meses mais recentes (e o espaço entre
+# um julgamento e outro de cada desafiante).
+APRENDER_A_CADA_DIAS = 30
+# O primeiro julgamento de uma desafiante vem com tantos dias de dados novos...
+APRENDER_DIAS_MINIMOS = 90
+# ...e o último, aqui: quem não provar até ele sai do teste (90, 120, 150 e 180 dias = 4 julgamentos).
+APRENDER_DIAS_MAXIMOS = 180
+# A prova: chance de não ser sorte (0.95 = 95%), dividida entre as desafiantes julgadas na mesma rodada.
+APRENDER_CONFIANCA = 0.95
+# Históricos sorteados no bootstrap de cada julgamento, e quantas desafiantes podem ficar em teste ao mesmo tempo.
+APRENDER_AMOSTRAS = 2000
+APRENDER_MAXIMO_DESAFIANTES = 6

@@ -44,9 +44,11 @@ echo    8 - Etapa 8: radar - o que as estrategias fazem agora, com aviso no Tele
 echo    8s - Radar sempre ligado: paper trading e radar, uma rodada por hora - deixe esta janela aberta
 echo    8t - Testar o Telegram: manda uma mensagem de teste para o seu celular
 echo    8c - Descobrir o numero da sua conversa com o bot - o chat_id
+echo    9 - Etapa 9: aprende sozinho - campea e desafiantes, com prova em dados novos
+echo    9v - Voltar para a campea anterior da etapa 9
 echo.
 set "ETAPA="
-set /p "ETAPA=Digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t ou 8c e aperte Enter: "
+set /p "ETAPA=Digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9 ou 9v e aperte Enter: "
 if not defined ETAPA set "ETAPA=1"
 if "%ETAPA%"=="1" goto :rodar
 if "%ETAPA%"=="2" goto :rodar
@@ -61,6 +63,8 @@ if "%ETAPA%"=="8" goto :rodar
 if /i "%ETAPA%"=="8s" goto :radar
 if /i "%ETAPA%"=="8t" goto :telegram_teste
 if /i "%ETAPA%"=="8c" goto :telegram_chat
+if "%ETAPA%"=="9" goto :rodar
+if /i "%ETAPA%"=="9v" goto :voltar
 goto :etapa_invalida
 
 :rodar
@@ -99,9 +103,13 @@ goto :fim
 ".venv\Scripts\python.exe" etapa8.py --descobrir-chat
 goto :fim
 
+:voltar
+".venv\Scripts\python.exe" etapa9.py --voltar
+goto :fim
+
 :etapa_invalida
 echo.
-echo  Essa etapa nao existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t ou 8c.
+echo  Essa etapa nao existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9 ou 9v.
 echo.
 pause
 exit /b 1

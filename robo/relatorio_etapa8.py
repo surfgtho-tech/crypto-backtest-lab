@@ -58,7 +58,7 @@ def _linhas_sinais(sinais):
     linhas = []
     for s in sinais:
         chance = pct(s["chance"], 0, sinal=False) if s.get("chance") is not None else "não medida"
-        linhas.append(["Cesta (etapa 7)" if s["origem"] == "cesta" else "Paper trading (etapa 5)", s["estrategia"],
+        linhas.append(["Cesta" if s["origem"] == "cesta" else "Paper trading (etapa 5)", s["estrategia"],
                        descrever(s), chance])
     return linhas
 
@@ -114,6 +114,7 @@ def gerar_relatorio(info, caminho):
   </section>
   <section class="cartao" id="sinais" aria-labelledby="t-sinais">
     <h2 id="t-sinais">Sinais</h2>
+    <p class="nota">Estratégias da cesta: {e(info.get("origem_cesta") or "escolhidas pela etapa 7")}.</p>
     {tabela}
     {sem_paper}
   </section>

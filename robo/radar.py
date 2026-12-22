@@ -160,7 +160,7 @@ def passou_em_tudo(conf):
     return bool(conf) and all(ok == total for ok, total in conf.values())
 
 
-def mensagem(sinais, conf, agora_ms, ultimo_fechamento=None):
+def mensagem(sinais, conf, agora_ms, ultimo_fechamento=None, origem_cesta=None, novidades=()):
     """Texto para o Telegram (HTML simples, que o Telegram entende)."""
     e = html.escape
     selo = "passou em tudo" if passou_em_tudo(conf) else "em observação"
@@ -170,10 +170,14 @@ def mensagem(sinais, conf, agora_ms, ultimo_fechamento=None):
     if ultimo_fechamento is not None:
         linhas.append(f"Velas diárias fechadas até {e(data_br(ultimo_fechamento))}.")
     linhas.append(f"Auditoria: {e(auditoria)} ({e(selo)}).")
-    for origem, titulo in (("cesta", "Cesta (etapa 7)"), ("carteira", "Paper trading (etapa 5)")):
+    if novidades:
+        linhas.append("\n<b>Novidades da etapa 9</b>")
+        linhas += [f"• {e(n['texto'])}" for n in novidades]
+    titulos = {"cesta": "Cesta" + (f" · {origem_cesta}" if origem_cesta else ""), "carteira": "Paper trading (etapa 5)"}
+    for origem in ("cesta", "carteira"):
         do_tipo = [s for s in sinais if s["origem"] == origem]
         if do_tipo:
-            linhas.append(f"\n<b>{titulo}</b>")
+            linhas.append(f"\n<b>{e(titulos[origem])}</b>")
             linhas += [f"• {e(s['estrategia'])}: {e(descrever(s))}. {e(_chance(s))}." for s in do_tipo]
     if not sinais:
         linhas.append("\nNenhuma estratégia em observação ainda.")
@@ -186,10 +190,17 @@ def texto_simples(mensagem_html):
     return html.unescape(re.sub(r"</?b>", "", mensagem_html))
 
 
-def precisa_avisar(estado, sinais, agora_ms, hora_do_resumo):
+def novidades_de(eventos, estado):
+    """Os eventos da etapa 9 que ainda não foram avisados (as escolhas sem novidade não contam)."""
+    return [x for x in eventos or [] if x["ms"] > estado.get("eventos_ate", 0) and x.get("tipo") != "escolha"]
+
+
+def precisa_avisar(estado, sinais, agora_ms, hora_do_resumo, novidades=()):
     """Avisa quando algo muda, e uma vez por dia a partir da hora do resumo (relógio do PC)."""
     if "assinatura" not in estado:
         return True, "primeira rodada"
+    if novidades:
+        return True, "novidade da etapa 9"
     if estado["assinatura"] != assinatura(sinais):
         return True, "algo mudou"
     agora = datetime.fromtimestamp(agora_ms / 1000)
@@ -198,10 +209,12 @@ def precisa_avisar(estado, sinais, agora_ms, hora_do_resumo):
     return False, "nada mudou"
 
 
-def registrar(estado, sinais, agora_ms, hora_do_resumo, motivo, enviou, configurado, frase):
+def registrar(estado, sinais, agora_ms, hora_do_resumo, motivo, enviou, configurado, frase, novidades=()):
     """Guarda o que foi avisado. Se o Telegram estava configurado e falhou, tenta de novo na próxima rodada."""
     if enviou or not configurado:
         estado["assinatura"] = assinatura(sinais)
+        if novidades:
+            estado["eventos_ate"] = max(int(x["ms"]) for x in novidades)
         agora = datetime.fromtimestamp(agora_ms / 1000)
         if agora.hour >= hora_do_resumo:
             estado["resumo_em"] = agora.strftime("%Y-%m-%d")

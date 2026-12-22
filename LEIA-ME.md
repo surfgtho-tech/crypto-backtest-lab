@@ -13,8 +13,8 @@
 | 6. Base estatística | A vantagem é real? Walk-forward, Sharpe deflacionado, teste de Hansen e Monte Carlo | ✅ Pronta |
 | 7. Mais dados e ideias | Top 20 moedas da OKX, dados de derivativos e macro, novos tipos de estratégia | ✅ Pronta |
 | 8. Radar | O que as estratégias em observação fazem agora, com a chance de cada uma, avisando no Telegram | ✅ Pronta |
-| 9. Aprende sozinho | Refaz a mineração todo mês; a regra nova só entra com prova em dados novos | Próxima |
-| 10. Disjuntores | Limites de perda por dia, semana e mês; tamanho da posição pela volatilidade | Depois |
+| 9. Aprende sozinho | Refaz a mineração todo mês; a regra nova só entra com prova em dados novos | ✅ Pronta |
+| 10. Disjuntores | Limites de perda por dia, semana e mês; tamanho da posição pela volatilidade | Próxima |
 | 11. Conta demo | Ordens de verdade na conta demo da corretora (OKX), ainda com dinheiro de mentira | Depois |
 | 12. `exec_status` | Opera de verdade, com pouco dinheiro e limites rígidos de perda | Depois |
 
@@ -22,7 +22,7 @@
 
 1. **Instale o Python** (só uma vez): baixe em <https://www.python.org/downloads/>, abra o instalador e **marque "Add python.exe to PATH"** antes de clicar em *Install Now*.
 2. **Extraia o zip** numa pasta, por exemplo `Documentos\robo` (botão direito no zip → *Extrair tudo*).
-3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3**, **4**, **4b**, **5**, **5s**, **6**, **7**, **8**, **8s**, **8t** ou **8c**).
+3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3**, **4**, **4b**, **5**, **5s**, **6**, **7**, **8**, **8s**, **8t**, **8c**, **9** ou **9v**).
    - Na primeira vez ele prepara tudo (1 a 2 minutos) e depois baixa os preços (mais 1 a 3 minutos).
    - No fim, o relatório abre sozinho no navegador. Se ele não aparecer na frente, procure o navegador na barra de tarefas (ou dê dois cliques no arquivo do relatório, dentro da pasta `resultados`).
    - Se aparecer "O Windows protegeu o computador", clique em *Mais informações* → *Executar assim mesmo*. É o aviso padrão para arquivos baixados da internet.
@@ -138,11 +138,11 @@ Para mudar os números, edite a parte "ETAPA 7" do `config.py` (universo, freios
 
 O radar mostra o que cada estratégia em observação está fazendo agora e o que ela faz na próxima abertura, junto com a chance de a vantagem dela ser real. Ele descreve as regras testadas; não é recomendação. Enquanto a auditoria das etapas 6 e 7 não passar em todos os itens, todo sinal sai marcado **"em observação"**.
 
-1. **De onde vêm os sinais:** as estratégias que a etapa 7 escolheria hoje, rodadas no histórico inteiro até o último fechamento diário (o que têm, o que compram ou vendem na próxima abertura, os stops, a próxima revisão de domingo e se algum freio de contexto está ligado), e as posições e ordens pendentes do paper trading da etapa 5. Se a etapa 7 ainda não rodou na pasta, ela roda antes, sozinha.
+1. **De onde vêm os sinais:** a campeã da etapa 9 (antes de a etapa 9 rodar, as estratégias que a etapa 7 escolheria hoje), rodada no histórico inteiro até o último fechamento diário (o que têm, o que compram ou vendem na próxima abertura, os stops, a próxima revisão de domingo e se algum freio de contexto está ligado), e as posições e ordens pendentes do paper trading da etapa 5. Se a etapa 7 ainda não rodou na pasta, ela roda antes, sozinha.
 2. **O mesmo motor, um dia à frente:** o radar lê a decisão que o próprio motor do backtest tomou no último fechamento, em vez de refazer as contas. Um teste anda pelo histórico conferindo que o que o radar anuncia para amanhã é exatamente o que o backtest faz amanhã.
 3. **A chance de cada sinal:** o Sharpe deflacionado da etapa 6 ou 7, quando aquela estratégia foi auditada uma por uma ("não medida" quando não foi), e a nota da auditoria (x de 5) no começo de cada mensagem.
 4. **Os avisos:** uma mensagem quando algo muda e um resumo por dia, a partir das 8h. Das 23h às 7h, a mensagem chega sem som. Se o Telegram não responder, o robô tenta de novo na rodada seguinte.
-5. **Sempre ligado (opção 8s):** o paper trading e o radar juntos, uma rodada por hora (09:05, 10:05...), numa janela só. Se você deixava a **5s** aberta, troque pela **8s**: ela faz as duas coisas.
+5. **Sempre ligado (opção 8s):** o paper trading, o aprendizado da etapa 9 (uma vez por fechamento diário) e o radar juntos, uma rodada por hora (09:05, 10:05...), numa janela só. Se você deixava a **5s** aberta, troque pela **8s**: ela faz as duas coisas.
 
 O relatório fica em `resultados/relatorio_etapa8.html`: os sinais, a mensagem exata que foi para o Telegram e o histórico de avisos.
 
@@ -160,18 +160,30 @@ O relatório fica em `resultados/relatorio_etapa8.html`: os sinais, a mensagem e
 
 Essa pasta fica fora do projeto de propósito: baixar uma versão nova não apaga a chave, e ela nunca vai parar no GitHub (o `.gitignore` também barra esse arquivo). O robô nunca mostra o token na tela nem grava em relatório; se a internet der erro, a mensagem sai com `***` no lugar dele. Para mudar o horário do resumo ou do silêncio, edite `RADAR_HORA_DO_RESUMO` e `RADAR_SILENCIO` no `config.py`.
 
+## Etapa 9: aprende sozinho (campeã e desafiantes)
+
+O mercado muda, então a escolha da etapa 7 não deve ficar congelada. Mas trocar todo mês olhando só os dados recentes seria correr atrás de ruído. Na etapa 9, o robô só muda de ideia com prova em dados que ele nunca viu:
+
+1. **Campeã e desafiantes:** a *campeã* é o conjunto de estratégias da cesta que o radar acompanha. A cada 30 dias, o robô refaz a escolha da etapa 7 com os 12 meses mais recentes. Se a escolha mudou, ela vira uma *desafiante* e passa a ser acompanhada a partir do dia seguinte, lado a lado com a campeã.
+2. **Julgamentos em marcos fixos:** com 90, 120, 150 e 180 dias de dados novos. Para tomar o lugar da campeã, a desafiante precisa estar na frente no período dela, com o p (do bootstrap da diferença dia a dia) abaixo de 5% dividido pelos 4 julgamentos e pelo número de desafiantes julgadas no mesmo dia, e com a queda máxima dentro do limite da carteira (35%). Olhar várias vezes dá mais chances à sorte; por isso cada olhada vale menos. Assim, uma desafiante sem vantagem passa por sorte em no máximo 1 de cada 20 vezes (os testes conferem isso por simulação). Quem não provar até os 180 dias sai do teste.
+3. **Sem olhar o futuro:** cada desafiante é escolhida só com os dias antes do começo dela e julgada só com os dias depois. Um teste troca o passado inteiro de uma desafiante e confere que o veredito não muda.
+4. **Histórico e volta:** toda troca de campeã fica anotada, com o motivo. A opção **9v** põe de volta a campeã anterior (usar de novo desfaz a volta). O estado fica junto com a conta de mentira (`C:\Users\<seu usuário>\robo-cripto-paper\aprendizado.json`), então baixar uma versão nova do projeto não apaga nada.
+5. **No automático:** a opção **8s** faz o paper trading, esta etapa (uma vez por fechamento diário) e o radar, a cada hora. O radar segue a campeã, e uma desafiante nova, uma troca de campeã ou uma volta chegam no Telegram.
+
+O relatório fica em `resultados/relatorio_etapa9.html`: a campeã com a curva dela em dados novos contra a cesta, cada desafiante com os dias, o resultado, o último p e o próximo julgamento, as que saíram e o histórico. Para mudar os números, edite a parte "ETAPA 9" do `config.py`.
+
 ## Onde fica cada coisa
 
 | Arquivo ou pasta | O que é |
 |---|---|
 | `config.py` | as configurações (o único arquivo que você precisa mexer) |
-| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py`, `etapa4b.py`, `etapa5.py`, `etapa6.py`, `etapa7.py`, `etapa8.py` | os programas de cada etapa |
-| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, `contexto.py` (sentimento e Nasdaq), `filtros.py`, `paper.py` (a conta de mentira), `matriz.py`, `estatistica.py` e `walkforward.py` (a etapa 6), `universo.py` e `rotacao.py` (a etapa 7), `radar.py` e `telegram.py` (a etapa 8), e os relatórios |
+| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py`, `etapa4b.py`, `etapa5.py`, `etapa6.py`, `etapa7.py`, `etapa8.py`, `etapa9.py` | os programas de cada etapa |
+| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, `contexto.py` (sentimento e Nasdaq), `filtros.py`, `paper.py` (a conta de mentira), `matriz.py`, `estatistica.py` e `walkforward.py` (a etapa 6), `universo.py` e `rotacao.py` (a etapa 7), `radar.py` e `telegram.py` (a etapa 8), `aprendizado.py` (a etapa 9), e os relatórios |
 | `dados/` | os preços baixados, em CSV (abre no Excel) |
 | `resultados/` | relatórios, operações de cada par, a tabela com todas as combinações da mineração, as candidatas, as sobreviventes e a carteira |
 | `testes/` | testes automáticos que conferem as contas |
 | `.venv/` | o ambiente do robô, criado na primeira vez (pode ignorar) |
-| `robo-cripto-paper/` (na sua pasta de usuário, fora do projeto) | a conta de mentira da etapa 5, o registro de cada rodada e o que o radar já avisou |
+| `robo-cripto-paper/` (na sua pasta de usuário, fora do projeto) | a conta de mentira da etapa 5, o registro de cada rodada, o que o radar já avisou e o aprendizado da etapa 9 |
 | `robo-cripto-chaves/` (na sua pasta de usuário, fora do projeto) | a chave do bot do Telegram, que você mesmo cria (nunca vai para o GitHub) |
 
 ## Como ler os resultados sem se enganar
@@ -200,6 +212,6 @@ No Windows, dentro da pasta (Terminal ou Prompt de Comando):
 .venv\Scripts\python -m pytest testes
 ```
 
-No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 261 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão; as estratégias; a garantia de que a mineração não usa o período guardado; o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem); a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão); os filtros da etapa 4b (nenhum valor usado antes de ser publicado, filtros que só cancelam compras e filtros de mentira que bloqueiam a mesma quantidade de dias); o paper trading da etapa 5 (a conta ao vivo tomando as mesmas decisões do backtest, ordens recuperadas depois do PC desligado e a internet caindo sem desligar o robô); a base estatística da etapa 6 (a matriz batendo com a mineração da etapa 2, o teste de Hansen quase nunca confundindo acaso com vantagem e achando uma vantagem plantada, e o walk-forward sem olhar o futuro, achando só a vantagem plantada); a cesta da etapa 7 (custos e stops conferidos com contas feitas à mão e freios que só valem depois de publicados); e o radar da etapa 8 (o que ele anuncia para amanhã batendo com o que o backtest faz amanhã, avisos só quando algo muda e o token nunca aparecendo na tela, no relatório ou no que fica salvo).
+No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 286 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão; as estratégias; a garantia de que a mineração não usa o período guardado; o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem); a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão); os filtros da etapa 4b (nenhum valor usado antes de ser publicado, filtros que só cancelam compras e filtros de mentira que bloqueiam a mesma quantidade de dias); o paper trading da etapa 5 (a conta ao vivo tomando as mesmas decisões do backtest, ordens recuperadas depois do PC desligado e a internet caindo sem desligar o robô); a base estatística da etapa 6 (a matriz batendo com a mineração da etapa 2, o teste de Hansen quase nunca confundindo acaso com vantagem e achando uma vantagem plantada, e o walk-forward sem olhar o futuro, achando só a vantagem plantada); a cesta da etapa 7 (custos e stops conferidos com contas feitas à mão e freios que só valem depois de publicados); o radar da etapa 8 (o que ele anuncia para amanhã batendo com o que o backtest faz amanhã, avisos só quando algo muda e o token nunca aparecendo na tela, no relatório ou no que fica salvo); e o aprendizado da etapa 9 (uma vantagem plantada trocando a campeã só no primeiro julgamento, ruído saindo do teste, o veredito sem olhar o passado da desafiante e a regra inteira deixando passar sorte pura em no máximo cerca de 1 de cada 20 vezes).
 
 > **Para quando chegar a hora de operar da Irlanda:** as grandes corretoras na União Europeia tiraram os pares à vista em USDT (regra MiCA). Para testar, USDT é ótimo porque tem o histórico mais longo; para operar, a gente vai usar pares em USDC ou EUR.

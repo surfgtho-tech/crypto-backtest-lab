@@ -21,8 +21,8 @@ A hands-on lab for building and **honestly testing** crypto trading strategies i
 | 6. Statistical base | Is the edge real? Walk-forward, deflated Sharpe, Hansen's test and Monte Carlo | ✅ Done |
 | 7. More data and ideas | Top 20 coins on OKX, derivatives and macro data, new kinds of strategy | ✅ Done |
 | 8. Radar | What the strategies under watch are doing now, with their odds, sent to Telegram | ✅ Done |
-| 9. Self-improvement | Monthly re-mining; a new rule replaces the old one only with out-of-sample proof | 🔜 Next |
-| 10. Circuit breakers | Loss limits per day, week and month; position size from volatility | Planned |
+| 9. Self-improvement | Monthly re-mining; a new rule replaces the old one only with out-of-sample proof | ✅ Done |
+| 10. Circuit breakers | Loss limits per day, week and month; position size from volatility | 🔜 Next |
 | 11. Demo account | Real orders on the exchange's demo account (OKX), still with fake money | Planned |
 | 12. `exec_status` | Trade for real, small, with hard loss limits | Planned |
 
@@ -208,17 +208,28 @@ Stage 6 showed what was missing: thousands of variations on 5 coins could not be
 
 The radar says what each strategy under watch is doing right now and what it does at the next open, next to the odds that its edge is real. It describes the tested rules; it is not advice, and while the audit of stages 6 and 7 has not passed every item, every signal is labelled *under watch*.
 
-- **Two sources** (`robo/radar.py`): the strategies stage 7 would choose today, run through the whole history up to the last daily close (what they hold, what they buy or sell at the next open, their stops, the next Sunday review, a context brake that is on), and the positions and pending orders of the stage 5 paper account. If stage 7 has not run in the folder yet, it runs first.
+- **Two sources** (`robo/radar.py`): the stage 9 champion (until stage 9 has run, the strategies stage 7 would choose today), run through the whole history up to the last daily close (what they hold, what they buy or sell at the next open, their stops, the next Sunday review, a context brake that is on), and the positions and pending orders of the stage 5 paper account. If stage 7 has not run in the folder yet, it runs first.
 - **The same engine, one day further**: the basket engine now also keeps the decision taken at the last close, so the radar reads the engine's own orders instead of re-implementing the rules. A test walks through the history and checks that what the radar announces for tomorrow is exactly what the backtest does tomorrow.
 - **The odds next to each signal**: the deflated Sharpe from stage 6 or 7 when that strategy was audited on its own ("not measured" when it was not), and the audit score (x of 5) at the top of every message.
 - **Telegram** (`robo/telegram.py`, standard library only): a message when something changes and one summary a day (from 8:00), silent between 23:00 and 7:00. If Telegram does not answer, the message is retried the next round.
 - **The bot key never enters the project**: it lives in a file you create in your user folder (`~/robo-cripto-chaves/telegram.json`), outside the repository and listed in `.gitignore`. The robot never prints it, and any error message that could contain it is masked.
-- **Always on**: option `8s` (or `--sempre`) runs the paper trading round and then the radar every hour at :05, in one window. `8t` sends a test message and `8c` shows your chat id.
+- **Always on**: option `8s` (or `--sempre`) runs the paper trading round, the stage 9 learning (once per daily close) and then the radar every hour at :05, in one window. `8t` sends a test message and `8c` shows your chat id.
 - **Report** (`robo/relatorio_etapa8.py`): the signals (as cards on a phone), the exact Telegram message and the alert history.
+
+## Stage 9: self-improvement (champion and challengers)
+
+Markets change, so the choice made in stage 7 should not stay frozen; but re-choosing every month on recent data alone would chase noise. Stage 9 lets the robot change its mind only with proof on data it has never seen:
+
+- **Champion and challengers** (`robo/aprendizado.py`): the *champion* is the set of basket strategies the radar follows. Every 30 days the robot repeats stage 7's choice on the latest 12 months; if the choice changed, it becomes a *challenger*, tracked from the next day alongside the champion.
+- **Judged at fixed checkpoints**: at 90, 120, 150 and 180 days of new data. To replace the champion, a challenger must be ahead over its own period, with a stationary-bootstrap p-value on the daily difference below 5% divided by the 4 checkpoints (looking more often gives luck more chances) and by the number of challengers judged that day, and with its drawdown inside the portfolio limit (35%). A challenger with no edge passes by luck at most 1 time in 20, which a test checks by simulation. One that has not proved itself by the last checkpoint leaves.
+- **No look-ahead**: each challenger is chosen only with the days before its start and judged only with the days after it; a test rewrites a challenger's whole past and gets the same verdict.
+- **History and rollback**: every change of champion is logged with its reason, and option `9v` (or `--voltar`) puts the previous champion back (doing it again undoes it). The state lives next to the paper account (`~/robo-cripto-paper/aprendizado.json`), so a new version of the project does not erase it.
+- **Automatic**: option `8s` runs paper trading, this stage (once per daily close) and the radar every hour. The radar follows the champion, and a new challenger, a change of champion or a rollback reaches Telegram.
+- **Report** (`robo/relatorio_etapa9.py`): the champion with its curve on new data against the basket, each challenger with its days, results, last p-value and next checkpoint, the closed ones, and the history.
 
 ## How to run
 
-**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t or 8c). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser. `5s` keeps paper trading on, one round per hour, while the window stays open; `8s` keeps paper trading and the radar on together.
+**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9 or 9v). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser. `5s` keeps paper trading on, one round per hour, while the window stays open; `8s` keeps paper trading, the learning and the radar on together.
 
 **Mac / Linux:** `sh rodar_mac_linux.sh`
 
@@ -226,7 +237,7 @@ Everything you would want to change (pairs, candle size, dates, costs, strategy 
 
 ## Quality and testing
 
-The project is covered by **261 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
+The project is covered by **286 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
 
 - **Unit tests with hand-computed expectations**: next-open execution, fees, slippage, stop fills, gaps below the stop, positions still open at the end, buy & hold costs.
 - **An independent re-implementation** of the same rules, cross-checked on random price data.
@@ -241,7 +252,8 @@ The project is covered by **261 automated tests** in [`testes/`](testes), run by
 - **Stage 6 checks**: the return matrix matching stage 2's mining to 12 significant digits, positions left open at the end without a forced sale, the expected maximum Sharpe against simulation, Hansen's test calling pure noise an edge in at most 6 of 40 trials and finding a planted one, a good combination passing alone and failing among 500 noise ones, the walk-forward never looking ahead (a wild future changes no choice), picking only a planted plateau of real edge and beating 95% of random picks, and switching costs computed like the engine.
 - **Stage 7 checks**: the basket engine against hand-computed fills, fees, stops and time exits, a wild future changing no past value, context brakes switching on only after publication (the VIX the next day, the dollar 10 days later), the universe leaving out stablecoins, perpetuals, inactive markets and other quote currencies, the fallback when OKX does not answer, and funding downloaded in batches with a fallback exchange.
 - **Stage 8 checks**: what the radar announces for tomorrow matching what the backtest does tomorrow (relative strength on every Sunday of the history, breakout buys, time exits and stops), alerts on a change and once a day, a failed send retried the next round, silent hours, long messages split between lines, Telegram's own error text, a key file saved by Windows Notepad, and the bot key never appearing in the console, the report or the saved state.
-- **End-to-end tests** for every stage (download → backtest, mining, funnel, portfolio or filters → report, rounds of paper trading, the statistical audit, the coin basket, the radar with a fake Telegram), including stages 2, 3, 4 and 4b run back to back, a data source that is down, plus checks of the data embedded in the reports and of the saved candidates, survivors, portfolio and filters.
+- **Stage 9 checks**, on a hand-built return matrix: a planted edge promoted at the first checkpoint and never before it, noise discarded after the last checkpoint, each checkpoint judged once (and one missed while the PC was off never recovered), a stricter threshold with more challengers, a large drawdown blocking a promotion, a challenger's whole past rewritten without changing its verdict, the full rule letting pure noise through in at most about 1 trial in 20, the rollback and its undo, and the radar following the champion and announcing its news once.
+- **End-to-end tests** for every stage (download → backtest, mining, funnel, portfolio or filters → report, rounds of paper trading, the statistical audit, the coin basket, the radar with a fake Telegram, the learning as time passes), including stages 2, 3, 4 and 4b run back to back, a data source that is down, plus checks of the data embedded in the reports and of the saved candidates, survivors, portfolio and filters.
 
 ```
 python -m pip install -r requirements.txt pytest
@@ -261,6 +273,7 @@ etapa5.py            stage 5: paper trading rounds, once or every hour
 etapa6.py            stage 6: statistical base (luck or edge, walk-forward, Monte Carlo)
 etapa7.py            stage 7: the coin basket (universe, context, relative strength, breakout)
 etapa8.py            stage 8: the radar, once or every hour together with paper trading
+etapa9.py            stage 9: champion and challengers, judged on new data; rollback
 robo/dados.py        data download (ccxt), cache, offline mode
 robo/estrategias.py  strategies (signals only) and their indicators
 robo/backtest.py     backtest engine, metrics, buy & hold, plain-language takeaways
@@ -277,6 +290,7 @@ robo/universo.py     the coins the robot will be able to trade, ranked by volume
 robo/rotacao.py      basket strategies: relative strength and breakout, with context brakes
 robo/radar.py        what each strategy under watch holds and does at the next open, with its odds
 robo/telegram.py     Telegram messages (standard library only); the key is never shown
+robo/aprendizado.py  champion and challengers: monthly choice, checkpoints, bootstrap proof, history
 robo/formato.py      numbers and dates written the Brazilian way
 robo/navegador.py    opens the report, and says where it is if the browser stays behind
 robo/relatorio.py    stage 1 HTML report
@@ -287,6 +301,7 @@ robo/relatorio_etapa4b.py stage 4b HTML report
 robo/relatorio_etapa5.py  stage 5 HTML report
 robo/relatorio_etapa6.py  stage 6 and 7 HTML report
 robo/relatorio_etapa8.py  stage 8 HTML report
+robo/relatorio_etapa9.py  stage 9 HTML report
 testes/              automated tests (pytest)
 ```
 
