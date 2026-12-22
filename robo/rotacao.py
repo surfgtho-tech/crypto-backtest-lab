@@ -176,12 +176,13 @@ def _sinais_explosao(prep, t, p):
     return candidatas[np.argsort(-razao[candidatas], kind="stable")].tolist()
 
 
-def simular(prep, familia, p, freio, capital, taxa, slippage):
+def simular(prep, familia, p, freio, capital, taxa, slippage, estado=None):
     """Roda uma combinação no histórico inteiro da cesta.
 
     freio: um True/False por dia; True quer dizer que o contexto bloqueia a decisão tomada no
     fechamento daquele dia. Devolve (valor no fim de cada dia, parte investida, terminou comprado,
-    dias com compra, quantidade de operações).
+    dias com compra, quantidade de operações). Se `estado` for um dicionário, ele recebe o que a conta
+    tem no fim e o que foi decidido no último fechamento para a abertura seguinte (o radar usa isso).
     """
     c = prep.c
     t_dias, n_moedas = c.fecha.shape
@@ -270,13 +271,17 @@ def simular(prep, familia, p, freio, capital, taxa, slippage):
         investido[t] = em_moedas / valores[t] if valores[t] > 0 else 0.0
         comprado[t] = bool((qtd > 0).any())
 
-        # 3) decide para amanhã, só com o que se sabe agora
-        if t == t_dias - 1:
-            break
+        # 3) decide para amanhã, só com o que se sabe agora (no último dia, fica decidido para o radar)
         if familia == "forca_relativa" and prep.domingo[t]:
             pesos_pendentes = [] if freio[t] else _pesos_forca_relativa(prep, t, p)
         elif familia == "explosao" and not freio[t]:
             entradas_pendentes = [j for j in _sinais_explosao(prep, t, p) if j not in posicoes]
+    if estado is not None:
+        precos = np.where(np.isfinite(ultimo_preco), ultimo_preco, 0.0)
+        estado.update(qtd=qtd.copy(), caixa=caixa, valor=float(valores[-1]), precos=precos,
+                      pesos_pendentes=pesos_pendentes if familia == "forca_relativa" else None,
+                      entradas_pendentes=list(entradas_pendentes) if familia == "explosao" else [],
+                      posicoes={int(j): (int(d), float(s)) for j, (d, s) in posicoes.items()})
     operacoes += int((qtd > 0).sum())  # o que ainda está aberto conta como operação em andamento
     return valores, investido, comprado, np.array(dias_com_compra, dtype=np.int32), operacoes
 

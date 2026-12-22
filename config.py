@@ -226,3 +226,17 @@ BUSCA_ETAPA7 = {
     "explosao": {"volume": [2, 3], "rompimento": [20, 55], "dias": [5, 10],
                  "contexto": ["nenhum", "vix", "dolar", "funding"]},
 }
+
+
+# ================================================================
+#  ETAPA 8 — RADAR COM AVISO NO TELEGRAM
+# ================================================================
+
+# Arquivo com a chave do seu bot do Telegram. None = o lugar padrão, FORA da pasta do projeto:
+#   <sua pasta de usuário>/robo-cripto-chaves/telegram.json
+# O passo a passo para criar o bot e esse arquivo está no LEIA-ME. O robô nunca mostra a chave na tela.
+TELEGRAM_CHAVES = None
+# O resumo do dia chega na primeira rodada depois desta hora (relógio do seu PC).
+RADAR_HORA_DO_RESUMO = 8
+# Entre estas duas horas, os avisos chegam sem som. None = sempre com som.
+RADAR_SILENCIO = (23, 7)

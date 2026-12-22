@@ -3,3 +3,8 @@ dados/
 resultados/
 __pycache__/
 .pytest_cache/
+
+# chaves de corretora e do Telegram nunca entram no repositório
+robo-cripto-chaves/
+telegram.json
+*chave*.json

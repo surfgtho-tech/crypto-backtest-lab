@@ -29,11 +29,15 @@ echo "  5 - Etapa 5: paper trading (uma rodada agora, com dinheiro de mentira)"
 echo "  5s - Etapa 5 sempre ligada (uma rodada por hora; deixe o Terminal aberto)"
 echo "  6 - Etapa 6: base estatística (o robô se audita: sorte ou vantagem)"
 echo "  7 - Etapa 7: mais dados e ideias (a cesta das 20 moedas da OKX)"
-printf "Digite 1, 2, 3, 4, 4b, 5, 5s, 6 ou 7 e aperte Enter: "
+echo "  8 - Etapa 8: radar (o que as estratégias fazem agora, com aviso no Telegram)"
+echo "  8s - Radar sempre ligado (paper trading e radar, uma rodada por hora; deixe o Terminal aberto)"
+echo "  8t - Testar o Telegram (manda uma mensagem de teste para o seu celular)"
+echo "  8c - Descobrir o número da sua conversa com o bot (o chat_id)"
+printf "Digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t ou 8c e aperte Enter: "
 read -r ETAPA
 [ -z "$ETAPA" ] && ETAPA=1
 case "$ETAPA" in
-  1|2|3|4|4b|5|6|7) ;;
+  1|2|3|4|4b|5|6|7|8) ;;
   4B) ETAPA=4b ;;
   5s|5S)
     # no Mac, o caffeinate impede o computador de dormir enquanto o robô estiver ligado
@@ -41,7 +45,14 @@ case "$ETAPA" in
       exec caffeinate -i .venv/bin/python etapa5.py --sempre "$@"
     fi
     exec .venv/bin/python etapa5.py --sempre "$@" ;;
-  *) echo "Essa etapa não existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6 ou 7."; exit 1 ;;
+  8s|8S)
+    if command -v caffeinate >/dev/null 2>&1; then
+      exec caffeinate -i .venv/bin/python etapa8.py --sempre "$@"
+    fi
+    exec .venv/bin/python etapa8.py --sempre "$@" ;;
+  8t|8T) exec .venv/bin/python etapa8.py --testar-telegram ;;
+  8c|8C) exec .venv/bin/python etapa8.py --descobrir-chat ;;
+  *) echo "Essa etapa não existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t ou 8c."; exit 1 ;;
 esac
 
 .venv/bin/python "etapa$ETAPA.py" "$@"

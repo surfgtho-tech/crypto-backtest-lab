@@ -1,0 +1,301 @@
+"""
+ETAPA 8 — RADAR: o que as estratégias em observação estão fazendo agora, com a estatística de cada uma,
+avisando no Telegram (sem dinheiro de verdade).
+
+A cada rodada:
+  1. atualiza as velas diárias das moedas da etapa 7 e o contexto (VIX, dólar, funding);
+  2. roda as estratégias que o robô escolheria hoje e lê o que elas têm e o que fazem na próxima abertura;
+  3. junta as posições e as ordens pendentes do paper trading (etapa 5), se a conta existir;
+  4. manda um aviso no Telegram quando algo muda, e um resumo por dia.
+
+Tudo sai marcado "em observação" enquanto a auditoria (etapas 6 e 7) não passar em todos os itens.
+
+Como rodar:
+    python etapa8.py                    uma rodada (abre o relatório no fim)
+    python etapa8.py --sempre           uma rodada por hora, junto com o paper trading (deixe a janela aberta)
+    python etapa8.py --testar-telegram  manda uma mensagem de teste
+    python etapa8.py --descobrir-chat   mostra o número da sua conversa com o bot (para o arquivo da chave)
+    python etapa8.py --offline          usa só os dados já salvos e não manda nada
+"""
+
+import argparse
+import json
+import os
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+PASTA = Path(__file__).resolve().parent
+if str(PASTA) not in sys.path:
+    sys.path.insert(0, str(PASTA))
+
+import etapa5  # noqa: E402
+import etapa7  # noqa: E402
+from robo import contexto, dados, navegador, paper, radar, rotacao, telegram, universo  # noqa: E402
+from robo import relatorio_etapa8 as relatorio  # noqa: E402
+
+ARQUIVO_ETAPA6 = Path("resultados") / "estatistica_etapa6.json"
+ARQUIVO_RELATORIO = Path("resultados") / "relatorio_etapa8.html"
+FRESCO_HORAS = 6  # VIX, dólar e funding só são baixados de novo se o arquivo salvo tiver mais que isso
+MENSAGEM_DE_TESTE = ("<b>Robô cripto</b>\nTeste: se você recebeu isto, o radar consegue te avisar no Telegram.\n"
+                     "Estatística, não recomendação de investimento.")
+
+
+def _hora(x):
+    return isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 23
+
+
+def validar(cfg):
+    hora = getattr(cfg, "RADAR_HORA_DO_RESUMO", 8)
+    silencio = getattr(cfg, "RADAR_SILENCIO", (23, 7))
+    chaves = getattr(cfg, "TELEGRAM_CHAVES", None)
+    erros = []
+    if not _hora(hora):
+        erros.append("RADAR_HORA_DO_RESUMO precisa ser uma hora cheia, de 0 a 23 (ex.: 8)")
+    if silencio is not None and not (isinstance(silencio, (tuple, list)) and len(silencio) == 2
+                                     and all(_hora(h) for h in silencio)):
+        erros.append("RADAR_SILENCIO precisa ser None ou duas horas, de 0 a 23, ex.: (23, 7)")
+    if chaves is not None and not isinstance(chaves, (str, os.PathLike)):
+        erros.append('TELEGRAM_CHAVES precisa ser None ou o caminho do arquivo da chave, entre aspas')
+    if erros:
+        raise SystemExit("Tem algo para arrumar no config.py:\n  - " + "\n  - ".join(erros))
+    return {"hora_do_resumo": hora, "silencio": tuple(silencio) if silencio else None, "chaves": chaves}
+
+
+def em_silencio(agora_ms, silencio):
+    """Entre as duas horas (relógio do PC), o aviso chega sem som."""
+    if not silencio:
+        return False
+    hora, (de, ate) = datetime.fromtimestamp(agora_ms / 1000).hour, silencio
+    return de <= hora < ate if de < ate else (hora >= de or hora < ate)
+
+
+def _fresco(caminho):
+    return os.path.exists(caminho) and time.time() - os.path.getmtime(caminho) < FRESCO_HORAS * 3600
+
+
+def _ler_json(caminho):
+    try:
+        return json.loads(Path(caminho).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def atualizar_velas(cfg, salvo, pasta_dados, inicio, offline, criar_corretora):
+    """As velas diárias das moedas da etapa 7, até o último dia que já fechou."""
+    corretoras = list(dict.fromkeys(c for c in [salvo.get("corretora_de_pesquisa"), *cfg.CORRETORAS] if c))
+    velas = {}
+    if offline:
+        for m in salvo["moedas"]:
+            _, v = dados.ler_salvo(corretoras, m["par_pesquisa"], "1d", inicio, pasta_dados)
+            if v is not None:
+                velas[m["moeda"]] = v
+        return velas
+    extra = {"criar": criar_corretora} if criar_corretora else {}
+    ex, disponiveis = dados.conectar(corretoras, [m["par_pesquisa"] for m in salvo["moedas"]], "1d", **extra)
+    for m in salvo["moedas"]:
+        if m["par_pesquisa"] in disponiveis:
+            velas[m["moeda"]] = dados.data_download(ex, m["par_pesquisa"], "1d", inicio, pasta_dados, mostrar=False)
+    return velas
+
+
+def obter_contexto(pasta_dados, inicio, offline, baixar, criar_derivativos):
+    """VIX, dólar e funding: os mesmos da etapa 7, baixados de novo só quando o salvo ficou velho."""
+    series = {}
+    for nome in ("vix", "dolar"):
+        reaproveita = offline or _fresco(os.path.join(pasta_dados, contexto.FONTES[nome][1]))
+        series[nome], _ = contexto.obter(nome, pasta_dados, reaproveita, baixar, desde=f"{int(inicio[:4]) - 1}-01-01")
+    reaproveita = offline or _fresco(os.path.join(pasta_dados, contexto.FONTES["funding"][1]))
+    series["funding"], _ = contexto.obter_funding(pasta_dados, reaproveita, criar_derivativos, desde=inicio)
+    return series
+
+
+def _salvar_estado(caminho, estado):
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    temporario = caminho.with_name(caminho.name + ".tmp")
+    temporario.write_text(json.dumps(estado, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(temporario, caminho)
+
+
+def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, forcar=False, criar_corretora=None, baixar=None,
+             criar_derivativos=None, abrir_url=None, agora_ms=None):
+    pasta_base = Path(pasta_base)
+    p = validar(cfg)
+    _, pasta_paper = etapa5.validar(cfg)
+    arquivo7 = pasta_base / etapa7.ARQUIVO_SAIDA
+    if not arquivo7.exists():
+        print("Ainda não tenho a cesta da etapa 7 nesta pasta. Vou rodar a etapa 7 primeiro...\n")
+        etapa7.executar(cfg, pasta_base, offline=offline, abrir=False, criar_corretora=criar_corretora, baixar=baixar,
+                        criar_derivativos=criar_derivativos)
+        print()
+    e7 = _ler_json(arquivo7)
+    e6 = _ler_json(pasta_base / ARQUIVO_ETAPA6)
+    salvo = universo.carregar(pasta_base / etapa7.ARQUIVO_UNIVERSO)
+    if not e7 or not salvo:
+        raise SystemExit("Não consegui ler os resultados da etapa 7. Rode a etapa 7 de novo (opção 7).")
+    inicio, pasta_dados = e7["meta"]["data_inicial"], pasta_base / "dados"
+
+    print("=" * 64)
+    print(" ROBÔ CRIPTO · ETAPA 8: radar (estatística, não recomendação)")
+    print("=" * 64)
+    print("1/3  " + ("Lendo os preços já salvos..." if offline else "Atualizando os preços das moedas da etapa 7 "
+                     "(dados públicos, sem chave de API)..."))
+    velas = atualizar_velas(cfg, salvo, pasta_dados, inicio, offline, criar_corretora)
+    if len(velas) < 3:
+        raise SystemExit("Faltam os preços das moedas da etapa 7. Rode sem --offline para baixar.")
+    series = obter_contexto(pasta_dados, inicio, offline, baixar, criar_derivativos)
+
+    print("2/3  Lendo o que cada estratégia em observação está fazendo...")
+    cesta = rotacao.montar_cesta(velas)
+    freios = rotacao.freios(cesta, series, cfg.VIX_ALTO, cfg.DOLAR_SUBINDO, cfg.FUNDING_ALTO)
+    chance = radar.chances(e6, e7)
+    sinais = radar.sinais_da_cesta(cesta, freios, e7.get("escolhidas_agora", []), cfg.CAPITAL_INICIAL, cfg.TAXA,
+                                   e7["meta"]["slippage"], chance)
+    conta_arquivo = pasta_paper / "conta.json"
+    if conta_arquivo.exists():
+        sinais += radar.sinais_da_carteira(paper.carregar(str(conta_arquivo)), chance)
+
+    agora_ms = int(agora_ms if agora_ms is not None else time.time() * 1000)
+    conf = radar.confiancas(**{"6": e6, "7": e7})
+    texto = radar.mensagem(sinais, conf, agora_ms, int(cesta.dias[-1]))
+    arquivo_estado = pasta_paper / "radar_estado.json"
+    estado = _ler_json(arquivo_estado) or {}
+    chaves, problema = telegram.carregar(p["chaves"])
+    configurado = bool(chaves and chaves[1])
+    if not configurado and chaves:
+        problema = "falta o chat_id (rode com --descobrir-chat)"
+
+    print("3/3  Avisos...")
+    if offline:
+        avisar, motivo = False, "modo offline não manda mensagem"
+    else:
+        avisar, motivo = radar.precisa_avisar(estado, sinais, agora_ms, p["hora_do_resumo"])
+        if forcar:
+            avisar, motivo = True, "pedido na linha de comando"
+    if avisar:
+        if configurado:
+            extra = {"abrir_url": abrir_url} if abrir_url else {}
+            enviou, frase = telegram.enviar(chaves[0], chaves[1], texto,
+                                            silencioso=em_silencio(agora_ms, p["silencio"]), **extra)
+        else:
+            enviou, frase = False, f"Telegram não configurado: {problema}"
+        radar.registrar(estado, sinais, agora_ms, p["hora_do_resumo"], motivo, enviou, configurado, frase)
+        print(f"  Aviso ({motivo}): {frase}")
+    else:
+        print(f"  Sem aviso: {motivo}.")
+    if not offline:
+        estado["ultima_rodada"] = agora_ms
+        _salvar_estado(arquivo_estado, estado)
+
+    print("\n" + radar.texto_simples(texto))
+    info = {"sinais": sinais, "confiancas": conf, "texto": radar.texto_simples(texto), "agora_ms": agora_ms,
+            "telegram_ok": configurado, "problema_telegram": problema, "historico": estado.get("historico", []),
+            "moedas": cesta.moedas, "ultimo_dia": int(cesta.dias[-1]), "tem_paper": conta_arquivo.exists(),
+            "silencio": p["silencio"], "hora_do_resumo": p["hora_do_resumo"]}
+    caminho = relatorio.gerar_relatorio(info, pasta_base / ARQUIVO_RELATORIO)
+    print(f"\nRelatório: {caminho}")
+    if abrir:
+        navegador.abrir(caminho)
+    return info, caminho
+
+
+def rodada_completa(cfg, pasta_base, abrir, **kw):
+    """O paper trading (se a conta existir) e depois o radar, que lê a conta já atualizada."""
+    _, pasta_paper = etapa5.validar(cfg)
+    if (pasta_paper / "conta.json").exists():
+        try:
+            etapa5.executar(cfg, pasta_base, abrir=False, criar_corretora=kw.get("criar_corretora"),
+                            baixar=kw.get("baixar"))
+        except SystemExit as erro:
+            print(f"\nPaper trading nesta rodada: {etapa5._primeira_frase(erro)}.")
+        print()
+    return executar(cfg, pasta_base, abrir=abrir, **kw)
+
+
+def sempre(cfg, pasta_base=PASTA, abrir=True, relogio=time.time, dormir=time.sleep, maximo=None,
+           acordado=etapa5.manter_acordado, **kw):
+    """Uma rodada agora e outra a cada hora (5 minutos depois da hora cheia), paper trading e radar juntos."""
+    sem_sono = acordado(True)
+    if sem_sono:
+        print("Enquanto esta janela estiver aberta, o PC não entra em suspensão sozinho "
+              "(a tela pode apagar, tudo bem; num notebook, não feche a tampa).")
+    aviso = "Deixe esta janela aberta" if sem_sono else "Deixe esta janela aberta e o PC sem dormir"
+    feitas = 0
+    try:
+        while True:
+            try:
+                rodada_completa(cfg, pasta_base, abrir=abrir and feitas == 0, **kw)
+            except SystemExit as erro:
+                if feitas == 0:  # na primeira rodada, um problema (config, internet) para tudo, com a explicação
+                    raise
+                print(f"\nEsta rodada não rodou: {etapa5._primeira_frase(erro)}. Tento de novo na próxima, sozinho.")
+            except Exception as erro:
+                print(f"\nErro nesta rodada ({type(erro).__name__}: {erro}). Tento de novo na próxima.")
+            feitas += 1
+            if maximo is not None and feitas >= maximo:
+                return feitas
+            proxima = etapa5.proxima_rodada(relogio())
+            print(f"\nPróxima rodada às {datetime.fromtimestamp(proxima):%H:%M} (horário do PC). {aviso}. "
+                  "Para parar, feche a janela ou aperte Ctrl+C.\n")
+            while relogio() < proxima:
+                dormir(max(1.0, min(30.0, proxima - relogio())))
+    finally:
+        acordado(False)
+
+
+def _chaves_ou_sair(cfg):
+    p = validar(cfg)
+    chaves, problema = telegram.carregar(p["chaves"])
+    if not chaves:
+        raise SystemExit(f"O Telegram ainda não está configurado: {problema}.\n"
+                         "O passo a passo está no LEIA-ME, na parte da etapa 8.")
+    return chaves
+
+
+def testar_telegram(cfg, abrir_url=None):
+    token, chat = _chaves_ou_sair(cfg)
+    extra = {"abrir_url": abrir_url} if abrir_url else {}
+    ok, frase = telegram.enviar(token, chat, MENSAGEM_DE_TESTE, **extra)
+    print(("Deu certo: " if ok else "Não deu: ") + frase + ".")
+    return ok
+
+
+def descobrir_chat(cfg, abrir_url=None):
+    token, _ = _chaves_ou_sair(cfg)
+    extra = {"abrir_url": abrir_url} if abrir_url else {}
+    chats = telegram.descobrir_chats(token, **extra)
+    if not chats:
+        print("Nenhuma conversa ainda. Abra o Telegram, mande um 'oi' para o seu bot e rode de novo.")
+        return []
+    print('Conversas que falaram com o bot (copie o número para "chat_id" no arquivo da chave):')
+    for numero, nome in chats:
+        print(f"  {numero}  ({nome})")
+    return chats
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Etapa 8: radar com aviso no Telegram (sem dinheiro de verdade)")
+    parser.add_argument("--sempre", action="store_true", help="uma rodada por hora, junto com o paper trading")
+    parser.add_argument("--offline", action="store_true", help="usar só os dados já salvos, sem mandar mensagem")
+    parser.add_argument("--nao-abrir", action="store_true", help="não abrir o relatório no navegador")
+    parser.add_argument("--forcar", action="store_true", help="mandar o aviso mesmo sem mudança")
+    parser.add_argument("--testar-telegram", action="store_true", help="mandar uma mensagem de teste")
+    parser.add_argument("--descobrir-chat", action="store_true", help="mostrar o número da sua conversa com o bot")
+    args = parser.parse_args(argv)
+    import config
+    try:
+        if args.testar_telegram:
+            testar_telegram(config)
+        elif args.descobrir_chat:
+            descobrir_chat(config)
+        elif args.sempre:
+            sempre(config, PASTA, abrir=not args.nao_abrir)
+        else:
+            executar(config, PASTA, offline=args.offline, abrir=not args.nao_abrir, forcar=args.forcar)
+    except KeyboardInterrupt:
+        print("\nParado.")
+
+
+if __name__ == "__main__":
+    main()

@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/surfgtho-tech/crypto-backtest-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/surfgtho-tech/crypto-backtest-lab/actions/workflows/tests.yml)
 
-A hands-on lab for building and **honestly testing** crypto trading strategies in Python, one stage at a time: from downloading market data to mining, validating and combining strategies into a portfolio, then testing sentiment and macro filters on it, running it live with fake money (paper trading) and auditing it with statistics that discount luck.
+A hands-on lab for building and **honestly testing** crypto trading strategies in Python, one stage at a time: from downloading market data to mining, validating and combining strategies into a portfolio, then testing sentiment and macro filters on it, running it live with fake money (paper trading), auditing it with statistics that discount luck and watching it with Telegram alerts.
 
 > **Educational project.** It only reads public market data and simulates trades. No real money, no exchange account and no API keys are used. Nothing here is financial advice.
 
@@ -20,8 +20,8 @@ A hands-on lab for building and **honestly testing** crypto trading strategies i
 | 5. `deploy_paper` | Run live with fake money (paper trading) | ✅ Done |
 | 6. Statistical base | Is the edge real? Walk-forward, deflated Sharpe, Hansen's test and Monte Carlo | ✅ Done |
 | 7. More data and ideas | Top 20 coins on OKX, derivatives and macro data, new kinds of strategy | ✅ Done |
-| 8. Radar | The live signals that passed every test, with their odds, sent to Telegram | 🔜 Next |
-| 9. Self-improvement | Monthly re-mining; a new rule replaces the old one only with out-of-sample proof | Planned |
+| 8. Radar | What the strategies under watch are doing now, with their odds, sent to Telegram | ✅ Done |
+| 9. Self-improvement | Monthly re-mining; a new rule replaces the old one only with out-of-sample proof | 🔜 Next |
 | 10. Circuit breakers | Loss limits per day, week and month; position size from volatility | Planned |
 | 11. Demo account | Real orders on the exchange's demo account (OKX), still with fake money | Planned |
 | 12. `exec_status` | Trade for real, small, with hard loss limits | Planned |
@@ -204,9 +204,21 @@ Stage 6 showed what was missing: thousands of variations on 5 coins could not be
 - **Same engine rules**: decide at the close, execute at the next open, fee and a higher 0.2% slippage on every order, stops checked on the daily low. Tests check that a wild future changes no past value.
 - **The stage 6 audit, unchanged**: deflated Sharpe and Hansen's test on 2021 to June 2025, a check of each candidate against the basket in the hold-out period, a walk-forward of the robot choosing by itself every 3 months, and a Monte Carlo of that process. `resultados/estrategias_etapa7.json` keeps the universe, the checklist and what the robot would choose today, for the next stages.
 
+## Stage 8: radar (with Telegram alerts)
+
+The radar says what each strategy under watch is doing right now and what it does at the next open, next to the odds that its edge is real. It describes the tested rules; it is not advice, and while the audit of stages 6 and 7 has not passed every item, every signal is labelled *under watch*.
+
+- **Two sources** (`robo/radar.py`): the strategies stage 7 would choose today, run through the whole history up to the last daily close (what they hold, what they buy or sell at the next open, their stops, the next Sunday review, a context brake that is on), and the positions and pending orders of the stage 5 paper account. If stage 7 has not run in the folder yet, it runs first.
+- **The same engine, one day further**: the basket engine now also keeps the decision taken at the last close, so the radar reads the engine's own orders instead of re-implementing the rules. A test walks through the history and checks that what the radar announces for tomorrow is exactly what the backtest does tomorrow.
+- **The odds next to each signal**: the deflated Sharpe from stage 6 or 7 when that strategy was audited on its own ("not measured" when it was not), and the audit score (x of 5) at the top of every message.
+- **Telegram** (`robo/telegram.py`, standard library only): a message when something changes and one summary a day (from 8:00), silent between 23:00 and 7:00. If Telegram does not answer, the message is retried the next round.
+- **The bot key never enters the project**: it lives in a file you create in your user folder (`~/robo-cripto-chaves/telegram.json`), outside the repository and listed in `.gitignore`. The robot never prints it, and any error message that could contain it is masked.
+- **Always on**: option `8s` (or `--sempre`) runs the paper trading round and then the radar every hour at :05, in one window. `8t` sends a test message and `8c` shows your chat id.
+- **Report** (`robo/relatorio_etapa8.py`): the signals (as cards on a phone), the exact Telegram message and the alert history.
+
 ## How to run
 
-**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3, 4, 4b, 5, 5s, 6 or 7). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser. `5s` keeps paper trading on, one round per hour, while the window stays open.
+**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t or 8c). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser. `5s` keeps paper trading on, one round per hour, while the window stays open; `8s` keeps paper trading and the radar on together.
 
 **Mac / Linux:** `sh rodar_mac_linux.sh`
 
@@ -214,7 +226,7 @@ Everything you would want to change (pairs, candle size, dates, costs, strategy 
 
 ## Quality and testing
 
-The project is covered by **223 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
+The project is covered by **261 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
 
 - **Unit tests with hand-computed expectations**: next-open execution, fees, slippage, stop fills, gaps below the stop, positions still open at the end, buy & hold costs.
 - **An independent re-implementation** of the same rules, cross-checked on random price data.
@@ -228,7 +240,8 @@ The project is covered by **223 automated tests** in [`testes/`](testes), run by
 - **Stage 5 checks**, against a fake exchange whose clock moves forward and whose live price differs from the candle's open: the paper account making exactly the backtest's decisions round after round, the robot switched off for a while and recovering its orders at the candle's open, a second round in the same hour changing nothing, a stop hit and a stop gapped through, a missing live price, a tampered trade caught by the reconciliation, the always-on loop surviving an internet outage, the account lock, and every checklist state.
 - **Stage 6 checks**: the return matrix matching stage 2's mining to 12 significant digits, positions left open at the end without a forced sale, the expected maximum Sharpe against simulation, Hansen's test calling pure noise an edge in at most 6 of 40 trials and finding a planted one, a good combination passing alone and failing among 500 noise ones, the walk-forward never looking ahead (a wild future changes no choice), picking only a planted plateau of real edge and beating 95% of random picks, and switching costs computed like the engine.
 - **Stage 7 checks**: the basket engine against hand-computed fills, fees, stops and time exits, a wild future changing no past value, context brakes switching on only after publication (the VIX the next day, the dollar 10 days later), the universe leaving out stablecoins, perpetuals, inactive markets and other quote currencies, the fallback when OKX does not answer, and funding downloaded in batches with a fallback exchange.
-- **End-to-end tests** for every stage (download → backtest, mining, funnel, portfolio or filters → report, rounds of paper trading, the statistical audit, the coin basket), including stages 2, 3, 4 and 4b run back to back, a data source that is down, plus checks of the data embedded in the reports and of the saved candidates, survivors, portfolio and filters.
+- **Stage 8 checks**: what the radar announces for tomorrow matching what the backtest does tomorrow (relative strength on every Sunday of the history, breakout buys, time exits and stops), alerts on a change and once a day, a failed send retried the next round, silent hours, long messages split between lines, Telegram's own error text, a key file saved by Windows Notepad, and the bot key never appearing in the console, the report or the saved state.
+- **End-to-end tests** for every stage (download → backtest, mining, funnel, portfolio or filters → report, rounds of paper trading, the statistical audit, the coin basket, the radar with a fake Telegram), including stages 2, 3, 4 and 4b run back to back, a data source that is down, plus checks of the data embedded in the reports and of the saved candidates, survivors, portfolio and filters.
 
 ```
 python -m pip install -r requirements.txt pytest
@@ -247,6 +260,7 @@ etapa4b.py           stage 4b: sentiment and macro filters on the portfolio
 etapa5.py            stage 5: paper trading rounds, once or every hour
 etapa6.py            stage 6: statistical base (luck or edge, walk-forward, Monte Carlo)
 etapa7.py            stage 7: the coin basket (universe, context, relative strength, breakout)
+etapa8.py            stage 8: the radar, once or every hour together with paper trading
 robo/dados.py        data download (ccxt), cache, offline mode
 robo/estrategias.py  strategies (signals only) and their indicators
 robo/backtest.py     backtest engine, metrics, buy & hold, plain-language takeaways
@@ -261,6 +275,8 @@ robo/estatistica.py  Sharpe, deflated Sharpe, Hansen's test, stationary bootstra
 robo/walkforward.py  choose with the past, trade the next months, repeat; and the same choosing at random
 robo/universo.py     the coins the robot will be able to trade, ranked by volume on OKX
 robo/rotacao.py      basket strategies: relative strength and breakout, with context brakes
+robo/radar.py        what each strategy under watch holds and does at the next open, with its odds
+robo/telegram.py     Telegram messages (standard library only); the key is never shown
 robo/formato.py      numbers and dates written the Brazilian way
 robo/navegador.py    opens the report, and says where it is if the browser stays behind
 robo/relatorio.py    stage 1 HTML report
@@ -269,7 +285,8 @@ robo/relatorio_etapa3.py  stage 3 HTML report
 robo/relatorio_etapa4.py  stage 4 HTML report
 robo/relatorio_etapa4b.py stage 4b HTML report
 robo/relatorio_etapa5.py  stage 5 HTML report
-robo/relatorio_etapa6.py  stage 6 HTML report
+robo/relatorio_etapa6.py  stage 6 and 7 HTML report
+robo/relatorio_etapa8.py  stage 8 HTML report
 testes/              automated tests (pytest)
 ```
 
