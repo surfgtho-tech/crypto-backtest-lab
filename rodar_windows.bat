@@ -51,9 +51,12 @@ echo    10p - PARAR TUDO agora - o robo nao compra mais ate voce religar
 echo    10r - Religar depois de uma parada
 echo    11 - Etapa 11: conta demo da OKX - uma rodada, com dinheiro de mentira
 echo    11t - Testar a chave demo da OKX - sem mandar nenhuma ordem
+echo    12 - Etapa 12: dinheiro de verdade - TRAVADO ate todas as travas passarem
+echo    12s - Ver as travas da etapa 12 - sem mandar nenhuma ordem
+echo    12c - Confirmar o teto da etapa 12, digitando a frase
 echo.
 set "ETAPA="
-set /p "ETAPA=Digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p, 10r, 11 ou 11t e aperte Enter: "
+set /p "ETAPA=Digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p, 10r, 11, 11t, 12, 12s ou 12c e aperte Enter: "
 if not defined ETAPA set "ETAPA=1"
 if "%ETAPA%"=="1" goto :rodar
 if "%ETAPA%"=="2" goto :rodar
@@ -75,6 +78,9 @@ if /i "%ETAPA%"=="10p" goto :parar
 if /i "%ETAPA%"=="10r" goto :religar
 if "%ETAPA%"=="11" goto :rodar
 if /i "%ETAPA%"=="11t" goto :testar_demo
+if "%ETAPA%"=="12" goto :rodar
+if /i "%ETAPA%"=="12s" goto :status_real
+if /i "%ETAPA%"=="12c" goto :confirmar_real
 goto :etapa_invalida
 
 :rodar
@@ -129,9 +135,17 @@ goto :fim
 ".venv\Scripts\python.exe" etapa11.py --testar
 goto :fim
 
+:status_real
+".venv\Scripts\python.exe" etapa12.py --status
+goto :fim
+
+:confirmar_real
+".venv\Scripts\python.exe" etapa12.py --confirmar
+goto :fim
+
 :etapa_invalida
 echo.
-echo  Essa etapa nao existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p, 10r, 11 ou 11t.
+echo  Essa etapa nao existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p, 10r, 11, 11t, 12, 12s ou 12c.
 echo.
 pause
 exit /b 1

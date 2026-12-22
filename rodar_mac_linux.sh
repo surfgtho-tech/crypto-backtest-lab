@@ -40,11 +40,14 @@ echo "  10p - PARAR TUDO agora (o robô não compra mais até você religar)"
 echo "  10r - Religar depois de uma parada"
 echo "  11 - Etapa 11: conta demo da OKX (uma rodada, com dinheiro de mentira)"
 echo "  11t - Testar a chave demo da OKX (sem mandar nenhuma ordem)"
-printf "Digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p, 10r, 11 ou 11t e aperte Enter: "
+echo "  12 - Etapa 12: dinheiro de verdade (TRAVADO até todas as travas passarem)"
+echo "  12s - Ver as travas da etapa 12 (sem mandar nenhuma ordem)"
+echo "  12c - Confirmar o teto da etapa 12, digitando a frase"
+printf "Digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p, 10r, 11, 11t, 12, 12s ou 12c e aperte Enter: "
 read -r ETAPA
 [ -z "$ETAPA" ] && ETAPA=1
 case "$ETAPA" in
-  1|2|3|4|4b|5|6|7|8|9|10|11) ;;
+  1|2|3|4|4b|5|6|7|8|9|10|11|12) ;;
   4B) ETAPA=4b ;;
   5s|5S)
     # no Mac, o caffeinate impede o computador de dormir enquanto o robô estiver ligado
@@ -63,7 +66,9 @@ case "$ETAPA" in
   10p|10P) exec .venv/bin/python etapa10.py --parar ;;
   10r|10R) exec .venv/bin/python etapa10.py --religar ;;
   11t|11T) exec .venv/bin/python etapa11.py --testar ;;
-  *) echo "Essa etapa não existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p, 10r, 11 ou 11t."; exit 1 ;;
+  12s|12S) exec .venv/bin/python etapa12.py --status ;;
+  12c|12C) exec .venv/bin/python etapa12.py --confirmar ;;
+  *) echo "Essa etapa não existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p, 10r, 11, 11t, 12, 12s ou 12c."; exit 1 ;;
 esac
 
 .venv/bin/python "etapa$ETAPA.py" "$@"

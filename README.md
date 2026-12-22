@@ -2,9 +2,9 @@
 
 [![tests](https://github.com/surfgtho-tech/crypto-backtest-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/surfgtho-tech/crypto-backtest-lab/actions/workflows/tests.yml)
 
-A hands-on lab for building and **honestly testing** crypto trading strategies in Python, one stage at a time: from downloading market data to mining, validating and combining strategies into a portfolio, then testing sentiment and macro filters on it, running it live with fake money (paper trading), auditing it with statistics that discount luck and watching it with Telegram alerts.
+A hands-on lab for building and **honestly testing** crypto trading strategies in Python, one stage at a time: from downloading market data to mining, validating and combining strategies into a portfolio, then testing sentiment and macro filters on it, running it live with fake money (paper trading), auditing it with statistics that discount luck, watching it with Telegram alerts, letting it improve itself only with proof, protecting it with circuit breakers, and trading on the exchange's demo account, with real money locked behind seven gates.
 
-> **Educational project.** It only reads public market data and simulates trades. No real money, no exchange account and no API keys are used. Nothing here is financial advice.
+> **Educational project.** Up to stage 10 it only reads public market data and simulates trades. Stage 11 sends orders to the exchange's demo account, with fake money. Stage 12 can trade real money only after seven gates pass, with hard caps, and it ships switched off. API keys stay in files you create outside the project and are never shown. Nothing here is financial advice.
 
 🇧🇷 Versão em português: [LEIA-ME.md](LEIA-ME.md)
 
@@ -24,7 +24,7 @@ A hands-on lab for building and **honestly testing** crypto trading strategies i
 | 9. Self-improvement | Monthly re-mining; a new rule replaces the old one only with out-of-sample proof | ✅ Done |
 | 10. Circuit breakers | Loss limits per day, week and month; position size from volatility | ✅ Done |
 | 11. Demo account | Real orders on the exchange's demo account (OKX), still with fake money | ✅ Done |
-| 12. `exec_status` | Trade for real, small, with hard loss limits | 🔜 Next |
+| 12. `exec_status` | Trade for real, small, with hard loss limits; locked behind seven gates | ✅ Done (locked) |
 
 ## Stage 1: what's inside
 
@@ -249,9 +249,23 @@ The same robot now sends real orders to OKX's simulated trading environment, wit
 - **The gate for stage 12** ("Ready for real money?"): at least 60 days running, 20 orders executed, at most 5% refused, average slippage within the backtest's, balances matching for 30 days, and the demo account within 3 points of the backtest of the same strategies. These check the machinery, not profit.
 - **Automatic**: once the key file exists, option `8s` also runs the demo account every hour, and the radar shows its value, breakers and orders. Option `11t` checks the key, the demo mode and the balance without sending any order.
 
+## Stage 12: real money (`exec_status`), locked
+
+The same code as the demo account, on a real account, behind seven gates that must all be green before any real order goes out (`etapa12.py`):
+
+1. `REAL_HABILITADO = True` in `config.py` (it ships as `False`);
+2. the basket audit (stage 7) passing all 5 items;
+3. the paper trading checklist (stage 5) all green;
+4. the demo account checklist (stage 11) all green;
+5. a real key file (`~/robo-cripto-chaves/okx_real.json`, read and trade permissions only, never withdrawal);
+6. a typed confirmation that contains the cap (`EU ENTENDO O RISCO DE PERDER 100 USDC`), asked again if the cap changes;
+7. the real account's breakers not stopped and no `PARAR.txt`.
+
+Even then, the robot never manages more than `CAPITAL_MAXIMO_REAL` (100 USDC by default; the code refuses more than 1,000), no buy exceeds `ORDEM_MAXIMA_REAL` (25 USDC; larger buys go out in parts over the next rounds), and the breakers apply as on the demo account, with demo mode required to be **off**. Getting out is always possible: with `PARAR.txt` or a breaker stop, the robot sells everything even if another gate is red. If a gate turns red with positions open, it stops sending orders and warns (in the console, the status page and Telegram). Option `12s` shows the gates without sending anything, `12c` takes the typed confirmation. This is a tool with locks, not advice: the decision to switch it on is yours.
+
 ## How to run
 
-**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p, 10r, 11 or 11t). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser. `5s` keeps paper trading on, one round per hour, while the window stays open; `8s` keeps paper trading, the learning, the breakers, the demo account (once its key exists) and the radar on together; `10p` stops everything at once.
+**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p, 10r, 11, 11t, 12, 12s or 12c). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser. `5s` keeps paper trading on, one round per hour, while the window stays open; `8s` keeps paper trading, the learning, the breakers, the demo account (once its key exists), the real account (only if `REAL_HABILITADO` is on and every gate is green) and the radar on together; `10p` stops everything at once.
 
 **Mac / Linux:** `sh rodar_mac_linux.sh`
 
@@ -259,7 +273,7 @@ Everything you would want to change (pairs, candle size, dates, costs, strategy 
 
 ## Quality and testing
 
-The project is covered by **333 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
+The project is covered by **349 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
 
 - **Unit tests with hand-computed expectations**: next-open execution, fees, slippage, stop fills, gaps below the stop, positions still open at the end, buy & hold costs.
 - **An independent re-implementation** of the same rules, cross-checked on random price data.
@@ -277,7 +291,8 @@ The project is covered by **333 automated tests** in [`testes/`](testes), run by
 - **Stage 9 checks**, on a hand-built return matrix: a planted edge promoted at the first checkpoint and never before it, noise discarded after the last checkpoint, each checkpoint judged once (and one missed while the PC was off never recovered), a stricter threshold with more challengers, a large drawdown blocking a promotion, a challenger's whole past rewritten without changing its verdict, the full rule letting pure noise through in at most about 1 trial in 20, the rollback and its undo, and the radar following the champion and announcing its news once.
 - **Stage 10 checks**: week and month boundaries (a Sunday still belongs to its week; December rolls into January), daily closes without the day still open, losses computed by hand, a pause lasting to its end while the account recovers, the longest pause winning, a stop that stays until switched back on, the kill switch beating everything, sizing between its floor and 100%, and on history: a blocked entry left in cash until the strategy's next exit, the stop charging the exit only on what was invested, a calmer account with sizing, and a wild future changing no past day.
 - **Stage 11 checks**, against a fake OKX that fills at the last price plus slippage and charges fees in the received coin: demo mode required and checked again before each order, keys never in the console, reports or saved files (even when the exchange's error message contains them), the target matching the radar, sells before buys, the 2% tolerance and exchange minimums, pause and stop limits, fees in either coin, dust set aside, the same decision never traded twice, a refused order retried 3 times, balances reconciled, and the gate's states.
-- **End-to-end tests** for every stage (download → backtest, mining, funnel, portfolio or filters → report, rounds of paper trading, the statistical audit, the coin basket, the radar with a fake Telegram, the learning as time passes, the breakers stopping and switching back on, the demo account), including stages 2, 3, 4 and 4b run back to back, a data source that is down, plus checks of the data embedded in the reports and of the saved candidates, survivors, portfolio and filters.
+- **Stage 12 checks**: locked by default; each of the seven gates blocking on its own; the confirmation tied to the cap; the cap enforced even with more money at the exchange; buys limited per order and continued in parts; demo mode required to be off; `PARAR.txt` selling everything even with a gate red; a red gate with open positions sending nothing and warning, also on Telegram; the status option sending nothing; `8s` calling stage 12 only when enabled; and the real key never appearing.
+- **End-to-end tests** for every stage (download → backtest, mining, funnel, portfolio or filters → report, rounds of paper trading, the statistical audit, the coin basket, the radar with a fake Telegram, the learning as time passes, the breakers stopping and switching back on, the demo account, the locked real account), including stages 2, 3, 4 and 4b run back to back, a data source that is down, plus checks of the data embedded in the reports and of the saved candidates, survivors, portfolio and filters.
 
 ```
 python -m pip install -r requirements.txt pytest
@@ -300,6 +315,7 @@ etapa8.py            stage 8: the radar, once or every hour together with paper 
 etapa9.py            stage 9: champion and challengers, judged on new data; rollback
 etapa10.py           stage 10: circuit breakers now and on history; stop and restart
 etapa11.py           stage 11: the OKX demo account, one round or every hour; connection test
+etapa12.py           stage 12: real money behind seven gates; status and typed confirmation
 robo/dados.py        data download (ccxt), cache, offline mode
 robo/estrategias.py  strategies (signals only) and their indicators
 robo/backtest.py     backtest engine, metrics, buy & hold, plain-language takeaways
@@ -332,7 +348,8 @@ robo/relatorio_etapa6.py  stage 6 and 7 HTML report
 robo/relatorio_etapa8.py  stage 8 HTML report
 robo/relatorio_etapa9.py  stage 9 HTML report
 robo/relatorio_etapa10.py stage 10 HTML report
-robo/relatorio_etapa11.py stage 11 HTML report
+robo/relatorio_etapa11.py stage 11 and 12 account reports
+robo/relatorio_etapa12.py stage 12 status page (the gates)
 testes/              automated tests (pytest)
 ```
 

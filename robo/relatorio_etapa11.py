@@ -36,6 +36,23 @@ GLOSSARIO = [
 ]
 
 
+TEXTOS = {
+    "demo": {"sobretitulo": "Robô cripto · Etapa 11 · conta demo da OKX", "nome": "Conta demo",
+             "subtitulo": "Ordens de verdade na conta de simulação da OKX, com dinheiro de mentira.",
+             "pronto": "Pronto para dinheiro de verdade?",
+             "nota_pronto": "Estes itens conferem a máquina, não o lucro. A etapa 12 também exige a auditoria das etapas "
+                            "6 e 7 e o checklist do paper trading.",
+             "aviso": "Nada aqui usa dinheiro de verdade."},
+    "real": {"sobretitulo": "Robô cripto · Etapa 12 · dinheiro de verdade", "nome": "Conta de verdade",
+             "subtitulo": "Dinheiro de verdade, com teto de valor, limite por compra e os disjuntores.",
+             "pronto": "Travas da etapa 12",
+             "nota_pronto": "Todas precisam estar verdes para sair qualquer ordem com dinheiro de verdade. Se uma "
+                            "ficar vermelha, o robô para de mandar ordens e avisa.",
+             "aviso": "Isto é dinheiro de verdade: a perda pode chegar ao teto. Estatística, não recomendação de "
+                      "investimento."},
+}
+
+
 def _selo_item(situacao):
     return {"ok": _selo("bom", "ok"), "falta": _selo("atencao", "ainda não"), "problema": _selo("ruim", "problema")}[situacao]
 
@@ -49,13 +66,14 @@ def _secao_curva(info, dados):
     bt_dias = np.asarray(bt["dias"], dtype=np.int64)
     bt_valores = np.asarray(bt["valores"]) * capital
     demo = np.interp(bt_dias, dias, valores, left=capital, right=valores[-1])
+    texto = TEXTOS[info.get("tipo", "demo")]
     dados["DEMO"] = {"curva": _dados_linhas(bt_dias, [("Backtest das mesmas estratégias", "--serie-neutra", bt_valores, False),
-                                                      ("Conta demo", "--serie-1", demo, False)], "moeda")}
-    leg = _legenda([("--serie-1", "Conta demo", "linha"), ("--serie-neutra", "Backtest das mesmas estratégias", "linha")])
+                                                      (texto["nome"], "--serie-1", demo, False)], "moeda")}
+    leg = _legenda([("--serie-1", texto["nome"], "linha"), ("--serie-neutra", "Backtest das mesmas estratégias", "linha")])
     linhas = [[data_br(int(t)), moeda(a), moeda(b)] for t, a, b in zip(bt_dias, demo, bt_valores)][-60:]
-    return _figura("linhas", "DEMO", "A conta demo contra o backtest, no mesmo período",
+    return _figura("linhas", "DEMO", f"A {texto['nome'].lower()} contra o backtest, no mesmo período",
                    "Valor no fim de cada dia (UTC). O backtest usa as estratégias da campeã de agora.", leg,
-                   _tabela(["Dia", "Conta demo", "Backtest"], linhas), "Ver como tabela", parte="curva")
+                   _tabela(["Dia", texto["nome"], "Backtest"], linhas), "Ver como tabela", parte="curva")
 
 
 def _tabela_posicoes(info):
@@ -98,6 +116,7 @@ def _tabela_ordens(conta):
 
 def gerar_relatorio(info, caminho):
     conta, protecao = info["conta"], info["protecao"]
+    texto = TEXTOS[info.get("tipo", "demo")]
     dados = {"_meta": {}}
     total = conta["caixa"] + sum(q * info["precos"].get(m, 0.0) for m, q in conta["posicoes"].items())
     executadas = [o for o in conta["ordens"] if o["situacao"] == "executada"]
@@ -105,7 +124,7 @@ def gerar_relatorio(info, caminho):
     slips = [o["slippage"] for o in executadas if o.get("slippage") is not None]
     comp = info["comparacao"]
     kpis = "".join([
-        _kpi("Conta demo", f"{moeda(total)} {conta['cotacao']}", f"começou com {moeda(conta['capital'])}"),
+        _kpi(texto["nome"], f"{moeda(total)} {conta['cotacao']}", f"começou com {moeda(conta['capital'])}"),
         _kpi("Resultado", pct(total / conta["capital"] - 1), f"desde {data_br(conta['criada_ms'])}"),
         _kpi("Backtest no mesmo período", pct(comp["backtest"]) if comp else "—", "as mesmas estratégias"),
         _kpi("Ordens", f"{len(executadas)} executadas", f"{len(recusadas)} recusadas"),
@@ -124,16 +143,16 @@ def gerar_relatorio(info, caminho):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Conta demo · robô cripto</title>
+<title>{e(texto["nome"])} · robô cripto</title>
 <style>{CSS}{CSS_EXTRA}</style>
 </head>
 <body>
 <header class="topo">
   <div class="conteudo">
-    <p class="sobretitulo">Robô cripto · Etapa 11 · conta demo da OKX</p>
-    <h1>Conta demo: {e(moeda(total))} {e(conta["cotacao"])} ({e(pct(total / conta["capital"] - 1))})</h1>
-    <p class="subtitulo">Ordens de verdade na conta de simulação da OKX, com dinheiro de mentira. Estratégias:
-      {e(info["origem"])}. Rodada de {e(data_hora_pc(info["agora_ms"]))}.</p>
+    <p class="sobretitulo">{e(texto["sobretitulo"])}</p>
+    <h1>{e(texto["nome"])}: {e(moeda(total))} {e(conta["cotacao"])} ({e(pct(total / conta["capital"] - 1))})</h1>
+    <p class="subtitulo">{e(texto["subtitulo"])} Estratégias: {e(info["origem"])}. Rodada de
+      {e(data_hora_pc(info["agora_ms"]))}.</p>
   </div>
 </header>
 <nav class="pares" aria-label="Seções"><div class="conteudo"><a href="#resumo">Resumo</a><a href="#checklist">Pronto?</a>
@@ -141,7 +160,7 @@ def gerar_relatorio(info, caminho):
 <main class="conteudo">
   <section class="cartao aviso" aria-label="Disjuntores">
     {_selo({"normal": "bom", "pausado": "atencao", "parado": "ruim"}[protecao["situacao"]], "Disjuntores")}
-    <p>{e(frase(protecao))} Nada aqui usa dinheiro de verdade.</p>
+    <p>{e(frase(protecao))} {e(texto["aviso"])}</p>
   </section>
   <section class="cartao" id="resumo" aria-labelledby="t-resumo">
     <h2 id="t-resumo">Resumo</h2>
@@ -149,10 +168,9 @@ def gerar_relatorio(info, caminho):
     {curva}
   </section>
   <section class="cartao" id="checklist" aria-labelledby="t-checklist">
-    <h2 id="t-checklist">Pronto para dinheiro de verdade? {ok} de {len(conta["checklist"])}</h2>
+    <h2 id="t-checklist">{e(texto["pronto"])}: {ok} de {len(conta["checklist"])}</h2>
     <ul class="checklist">{itens}</ul>
-    <p class="nota">Estes itens conferem a máquina, não o lucro. A etapa 12 também exige a auditoria das etapas 6 e 7 e
-      o checklist do paper trading.</p>
+    <p class="nota">{e(texto["nota_pronto"])}</p>
   </section>
   <section class="cartao" id="posicoes" aria-labelledby="t-posicoes">
     <h2 id="t-posicoes">Posições</h2>

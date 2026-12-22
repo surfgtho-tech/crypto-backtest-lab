@@ -213,17 +213,37 @@ def _evento(conta, agora_ms, tipo, texto):
     conta["eventos"] = conta["eventos"][-80:]
 
 
+CONTAS = {
+    "demo": {"arquivo": ARQUIVO_CONTA, "disjuntores": ARQUIVO_DISJUNTORES, "relatorio": ARQUIVO_RELATORIO,
+             "nome": "Conta demo", "descricao": "conta demo (etapa 11)"},
+    "real": {"arquivo": "conta_real.json", "disjuntores": "disjuntores_real.json",
+             "relatorio": Path("resultados") / "relatorio_etapa12.html", "nome": "Conta de verdade",
+             "descricao": "conta de verdade (etapa 12)"},
+}
+
+
 def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, criar=None, criar_corretora=None, baixar=None,
              criar_derivativos=None, agora_ms=None):
-    pasta_base = Path(pasta_base)
     p = validar(cfg)
-    p10 = etapa10.validar(cfg)
-    pasta = etapa5.validar(cfg)[1]
     print("=" * 64)
     print(" ROBÔ CRIPTO · ETAPA 11: conta demo da OKX (ordens de verdade, dinheiro de mentira)")
     print("=" * 64)
     print("1/4  Conectando na conta demo (modo demo ligado e conferido)...")
     corretora = conectar(cfg, p, criar)
+    return rodada(cfg, Path(pasta_base), corretora, "demo", p["capital"], p, offline=offline, abrir=abrir,
+                  criar_corretora=criar_corretora, baixar=baixar, criar_derivativos=criar_derivativos, agora_ms=agora_ms)
+
+
+def rodada(cfg, pasta_base, corretora, tipo, capital, p, ordem_maxima=None, travas=None, offline=False, abrir=True,
+           criar_corretora=None, baixar=None, criar_derivativos=None, agora_ms=None):
+    """Uma rodada numa conta da corretora (a demo da etapa 11 ou a de verdade da etapa 12): o mesmo código nas duas.
+
+    ordem_maxima: nenhuma COMPRA passa disso (as vendas não têm teto, para o robô sempre conseguir sair); o resto
+    da compra sai nas rodadas seguintes. travas: as travas da etapa 12, para o relatório da conta de verdade.
+    """
+    conf = CONTAS[tipo]
+    p10 = etapa10.validar(cfg)
+    pasta = etapa5.validar(cfg)[1]
     agora_ms = int(agora_ms if agora_ms is not None else time.time() * 1000)
     print("2/4  O que a campeã quer ter depois do último fechamento...")
     cesta, freios, estrategias, origem, e7, salvo = preparar(cfg, pasta_base, offline, criar_corretora, baixar,
@@ -239,39 +259,39 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, criar=None, criar
     stops = [s for s in stops if s[0] in precos]
     alvo, stops = execucao.com_tamanho(alvo, stops, multiplicadores(cesta, p10))
 
-    arquivo = pasta / ARQUIVO_CONTA
+    arquivo = pasta / conf["arquivo"]
     conta = _ler_json(arquivo)
     if conta is None:
         livre = corretora.saldos().get(p["cotacao"], 0.0)
-        if livre < p["capital"]:
-            raise SystemExit(f"A conta demo tem só {moeda(livre)} {p['cotacao']} livres, menos que o DEMO_CAPITAL de "
-                             f"{moeda(p['capital'])}. Diminua o DEMO_CAPITAL no config.py ou ponha mais {p['cotacao']} "
-                             "na conta demo.")
-        conta = execucao.nova_conta(p["capital"], agora_ms, p["cotacao"])
-        print(f"  Conta nova: {moeda(p['capital'])} {p['cotacao']} da conta demo ficam com o robô.")
+        if livre < capital:
+            raise SystemExit(f"A {conf['nome'].lower()} tem só {moeda(livre)} {p['cotacao']} livres, menos que os "
+                             f"{moeda(capital)} que o robô vai usar. Diminua o valor no config.py ou ponha mais "
+                             f"{p['cotacao']} na conta.")
+        conta = execucao.nova_conta(capital, agora_ms, p["cotacao"])
+        print(f"  Conta nova: {moeda(capital)} {p['cotacao']} ficam com o robô.")
     nova = execucao.decidir(conta, alvo, stops, int(cesta.dias[-1]), precos)
     if nova:
         conta["tentativas"] = 0
         print(f"  Fechamento de {data_br(int(cesta.dias[-1]))}: alvo novo ({origem}).")
 
-    print("3/4  Disjuntores na conta demo...")
+    print(f"3/4  Disjuntores na {conf['nome'].lower()}...")
     dias, valores = disjuntores.fechamentos(conta["rodadas"], antes_de_ms=agora_ms)
     limite, de_onde = etapa10.limite_de_queda(p10, e7)
     limites = {"dia": p10["dia"], "semana": p10["semana"], "mes": p10["mes"], "queda": limite}
-    anterior = _ler_json(pasta / ARQUIVO_DISJUNTORES)
+    anterior = _ler_json(pasta / conf["disjuntores"])
     protecao, eventos_dj = disjuntores.avaliar(dias, valores, conta["capital"], limites, anterior,
                                                (pasta / etapa10.ARQUIVO_PARAR).exists(), agora_ms)
-    protecao.update(limites=limites, limite_de_onde=de_onde, conta="conta demo (etapa 11)", atualizado_ms=agora_ms)
-    _salvar_json(pasta / ARQUIVO_DISJUNTORES, protecao)
+    protecao.update(limites=limites, limite_de_onde=de_onde, conta=conf["descricao"], atualizado_ms=agora_ms)
+    _salvar_json(pasta / conf["disjuntores"], protecao)
     situacao = protecao["situacao"]
     print("  " + disjuntores.frase(protecao))
 
     print("4/4  Ordens...")
     bateram = execucao.conferir_stops(conta, precos)
     for s in bateram:
-        _evento(conta, agora_ms, "stop", f"Conta demo: o stop de {s['moeda']} bateu ({preco_exato(s['preco'])}).")
+        _evento(conta, agora_ms, "stop", f"{conf['nome']}: o stop de {s['moeda']} bateu ({preco_exato(s['preco'])}).")
     minimos = {m: corretora.minimo(par) for m, par in pares.items()}
-    feitas = []
+    feitas, limitada = [], False
     precisa = conta["pendente"] or (situacao == "parado" and conta["posicoes"])
     if precisa:
         vendas, _ = execucao.ordens(conta, precos, situacao, p["tolerancia"], minimos)
@@ -290,6 +310,9 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, criar=None, criar
                 falhou = True
         _, compras = execucao.ordens(conta, precos, situacao, p["tolerancia"], minimos, vendido)
         for ordem in compras:
+            if ordem_maxima is not None and ordem["valor"] > ordem_maxima:
+                ordem = {**ordem, "valor": float(ordem_maxima), "quantidade": ordem_maxima / precos[ordem["moeda"]]}
+                limitada = True  # o resto sai nas próximas rodadas, até o alvo
             try:
                 feitas.append(execucao.registrar(conta, ordem, corretora.comprar(pares[ordem["moeda"]], ordem["valor"]),
                                                  agora_ms, precos[ordem["moeda"]]))
@@ -298,20 +321,22 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, criar=None, criar
                 feitas.append({**ordem, "situacao": "recusada", "motivo": str(erro)})
                 falhou = True
         conta["tentativas"] = conta.get("tentativas", 0) + 1
-        conta["pendente"] = falhou and conta["tentativas"] < TENTATIVAS
+        conta["pendente"] = (falhou and conta["tentativas"] < TENTATIVAS) or limitada
     for o in feitas:
         print("  " + frase_da_ordem(o, p["cotacao"]))
+    if limitada:
+        print(f"  (compras limitadas a {moeda(ordem_maxima)} {p['cotacao']} por ordem; o resto sai nas próximas rodadas)")
     if feitas:
         resumo = "; ".join(f"{o['lado']} {o['moeda']}" + ("" if o["situacao"] == "executada" else " recusada")
                            for o in feitas)
-        _evento(conta, agora_ms, "ordens", f"Conta demo: {resumo}.")
+        _evento(conta, agora_ms, "ordens", f"{conf['nome']}: {resumo}.")
     elif not precisa:
         print("  Nenhuma ordem: nada mudou desde o último fechamento.")
 
     avisos = execucao.conferir_saldos(conta, corretora.saldos(), agora_ms, p["cotacao"])
     for texto in avisos:
         print(f"  Aviso: {texto}")
-        _evento(conta, agora_ms, "saldo", f"Conta demo: {texto}.")
+        _evento(conta, agora_ms, "saldo", f"{conf['nome']}: {texto}.")
     total = execucao.valor_da_conta(conta, precos)
     conta["rodadas"].append({"ts": agora_ms, "total": float(total)})
     bt = curva_do_backtest(cesta, freios, estrategias, cfg.CAPITAL_INICIAL, cfg.TAXA, slippage, conta["criada_ms"])
@@ -320,17 +345,18 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, criar=None, criar
         d_dias, d_valores = disjuntores.fechamentos(conta["rodadas"])
         if len(d_valores):
             comparacao = {"demo": float(d_valores[-1] / conta["capital"] - 1), "backtest": float(bt["valores"][-1] - 1)}
-    conta["checklist"] = checklist(conta, p, slippage, comparacao, agora_ms)
+    conta["checklist"] = checklist(conta, p, slippage, comparacao, agora_ms) if tipo == "demo" else (travas or [])
     conta["origem"] = origem
     _salvar_json(arquivo, conta)
 
     ok = sum(1 for x in conta["checklist"] if x["situacao"] == "ok")
-    print(f"\nConta demo: {moeda(total)} {p['cotacao']} ({pct(total / conta['capital'] - 1)}) desde "
-          f"{data_br(conta['criada_ms'])} · pronto para dinheiro de verdade: {ok} de {len(conta['checklist'])} itens ok.")
+    titulo = "pronto para dinheiro de verdade" if tipo == "demo" else "travas"
+    print(f"\n{conf['nome']}: {moeda(total)} {p['cotacao']} ({pct(total / conta['capital'] - 1)}) desde "
+          f"{data_br(conta['criada_ms'])} · {titulo}: {ok} de {len(conta['checklist'])} itens ok.")
     info = {"conta": conta, "precos": precos, "pares": pares, "protecao": protecao, "parametros": p, "backtest": bt,
             "comparacao": comparacao, "agora_ms": agora_ms, "fora": fora + sem_par, "origem": origem,
-            "eventos_dj": eventos_dj, "arquivo": str(arquivo)}
-    destino = relatorio.gerar_relatorio(info, pasta_base / ARQUIVO_RELATORIO)
+            "eventos_dj": eventos_dj, "arquivo": str(arquivo), "tipo": tipo, "ordem_maxima": ordem_maxima}
+    destino = relatorio.gerar_relatorio(info, pasta_base / conf["relatorio"])
     print(f"Relatório: {destino}")
     if abrir:
         navegador.abrir(destino)

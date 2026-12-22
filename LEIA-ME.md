@@ -1,6 +1,6 @@
 # Robô cripto — laboratório de estratégias, etapa por etapa
 
-**Nada aqui usa dinheiro de verdade.** O programa só lê preços públicos e simula as compras e vendas: com o passado nas etapas 1 a 4b, 6 e 7, e ao vivo, numa conta de mentira, nas etapas 5 e 8.
+**Até a etapa 11, nada aqui usa dinheiro de verdade.** O programa lê preços públicos e simula as compras e vendas: com o passado nas etapas 1 a 4b, 6, 7 e 10, ao vivo numa conta de mentira nas etapas 5, 8 e 9, e na conta demo da OKX (dinheiro de mentira) na etapa 11. A etapa 12 pode operar com dinheiro de verdade, mas vem desligada e só liga com sete travas verdes e teto de valor. As chaves ficam em arquivos que você mesmo cria, fora do projeto, e nunca aparecem na tela.
 
 | Etapa | O que faz | Situação |
 |---|---|---|
@@ -16,13 +16,13 @@
 | 9. Aprende sozinho | Refaz a mineração todo mês; a regra nova só entra com prova em dados novos | ✅ Pronta |
 | 10. Disjuntores | Limites de perda por dia, semana e mês; tamanho da posição pela volatilidade | ✅ Pronta |
 | 11. Conta demo | Ordens de verdade na conta demo da corretora (OKX), ainda com dinheiro de mentira | ✅ Pronta |
-| 12. `exec_status` | Opera de verdade, com pouco dinheiro e limites rígidos de perda | Próxima |
+| 12. `exec_status` | Opera de verdade, com pouco dinheiro e limites rígidos de perda; travada atrás de sete travas | ✅ Pronta (travada) |
 
 ## Como rodar no Windows
 
 1. **Instale o Python** (só uma vez): baixe em <https://www.python.org/downloads/>, abra o instalador e **marque "Add python.exe to PATH"** antes de clicar em *Install Now*.
 2. **Extraia o zip** numa pasta, por exemplo `Documentos\robo` (botão direito no zip → *Extrair tudo*).
-3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3**, **4**, **4b**, **5**, **5s**, **6**, **7**, **8**, **8s**, **8t**, **8c**, **9**, **9v**, **10**, **10p**, **10r**, **11** ou **11t**).
+3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3**, **4**, **4b**, **5**, **5s**, **6**, **7**, **8**, **8s**, **8t**, **8c**, **9**, **9v**, **10**, **10p**, **10r**, **11**, **11t**, **12**, **12s** ou **12c**).
    - Na primeira vez ele prepara tudo (1 a 2 minutos) e depois baixa os preços (mais 1 a 3 minutos).
    - No fim, o relatório abre sozinho no navegador. Se ele não aparecer na frente, procure o navegador na barra de tarefas (ou dê dois cliques no arquivo do relatório, dentro da pasta `resultados`).
    - Se aparecer "O Windows protegeu o computador", clique em *Mais informações* → *Executar assim mesmo*. É o aviso padrão para arquivos baixados da internet.
@@ -211,19 +211,35 @@ O relatório fica em `resultados/relatorio_etapa11.html`. Para mudar os números
 
 Os menus da OKX mudam de vez em quando; se não achar, procure "demo trading API" na ajuda da OKX. **Erro 51010**: no site, no modo demo, ajuste o modo da conta para Spot. Se faltar USDC na conta demo, diminua o `DEMO_CAPITAL` no `config.py`.
 
+## Etapa 12: dinheiro de verdade (`exec_status`), travado
+
+O mesmo código da conta demo, numa conta de verdade, atrás de sete travas. Nenhuma ordem sai com dinheiro de verdade enquanto todas não estiverem verdes:
+
+1. `REAL_HABILITADO = True` no `config.py` (vem `False`);
+2. a auditoria da cesta (etapa 7) passou nos 5 itens;
+3. o checklist do paper trading (etapa 5) passou em tudo;
+4. o checklist da conta demo (etapa 11) passou em tudo;
+5. a chave de verdade existe (`C:\Users\<seu usuário>\robo-cripto-chaves\okx_real.json`, criada fora do modo demo, só com as permissões de ler e negociar, **nunca** a de saque);
+6. você confirmou digitando a frase com o valor do teto (opção **12c**: `EU ENTENDO O RISCO DE PERDER 100 USDC`), e de novo se o teto mudar;
+7. os disjuntores da conta de verdade não estão parados e não existe o `PARAR.txt`.
+
+Mesmo ligado, o robô nunca usa mais que `CAPITAL_MAXIMO_REAL` (100 USDC, de saída; o código não aceita mais que 1.000), nenhuma compra passa de `ORDEM_MAXIMA_REAL` (25 USDC; compras maiores saem em partes, nas rodadas seguintes), e os disjuntores valem como na conta demo, agora com o modo demo obrigatoriamente **desligado**. Sair sempre é possível: com o `PARAR.txt` (opção **10p**) ou uma parada dos disjuntores, o robô vende tudo mesmo com outra trava vermelha. Se uma trava ficar vermelha com posições abertas, o robô para de mandar ordens e avisa, na tela, na página de situação e no Telegram.
+
+A opção **12s** mostra as travas sem mandar nada, e a **12** confere as travas e, se todas passarem, faz uma rodada. Com os resultados de hoje (a auditoria da etapa 6 deu 2 de 5), ela fica travada, como deve. Isto é uma ferramenta com travas, não uma recomendação de investimento: a decisão de ligar é sua.
+
 ## Onde fica cada coisa
 
 | Arquivo ou pasta | O que é |
 |---|---|
 | `config.py` | as configurações (o único arquivo que você precisa mexer) |
-| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py`, `etapa4b.py`, `etapa5.py`, `etapa6.py`, `etapa7.py`, `etapa8.py`, `etapa9.py`, `etapa10.py`, `etapa11.py` | os programas de cada etapa |
+| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py`, `etapa4b.py`, `etapa5.py`, `etapa6.py`, `etapa7.py`, `etapa8.py`, `etapa9.py`, `etapa10.py`, `etapa11.py`, `etapa12.py` | os programas de cada etapa |
 | `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, `contexto.py` (sentimento e Nasdaq), `filtros.py`, `paper.py` (a conta de mentira), `matriz.py`, `estatistica.py` e `walkforward.py` (a etapa 6), `universo.py` e `rotacao.py` (a etapa 7), `radar.py` e `telegram.py` (a etapa 8), `aprendizado.py` (a etapa 9), `disjuntores.py` (a etapa 10), `corretora.py` e `execucao.py` (a etapa 11), e os relatórios |
 | `dados/` | os preços baixados, em CSV (abre no Excel) |
 | `resultados/` | relatórios, operações de cada par, a tabela com todas as combinações da mineração, as candidatas, as sobreviventes e a carteira |
 | `testes/` | testes automáticos que conferem as contas |
 | `.venv/` | o ambiente do robô, criado na primeira vez (pode ignorar) |
-| `robo-cripto-paper/` (na sua pasta de usuário, fora do projeto) | a conta de mentira da etapa 5, o registro de cada rodada, o que o radar já avisou, o aprendizado da etapa 9, a situação dos disjuntores, a conta demo da etapa 11 e o `PARAR.txt`, quando você para tudo |
-| `robo-cripto-chaves/` (na sua pasta de usuário, fora do projeto) | a chave do bot do Telegram e a chave demo da OKX, que você mesmo cria (nunca vão para o GitHub) |
+| `robo-cripto-paper/` (na sua pasta de usuário, fora do projeto) | a conta de mentira da etapa 5, o registro de cada rodada, o que o radar já avisou, o aprendizado da etapa 9, a situação dos disjuntores, a conta demo da etapa 11, a conta de verdade e as travas da etapa 12 e o `PARAR.txt`, quando você para tudo |
+| `robo-cripto-chaves/` (na sua pasta de usuário, fora do projeto) | a chave do bot do Telegram e as chaves da OKX (demo e, se um dia você quiser, a de verdade), que você mesmo cria (nunca vão para o GitHub) |
 
 ## Como ler os resultados sem se enganar
 
@@ -252,6 +268,6 @@ No Windows, dentro da pasta (Terminal ou Prompt de Comando):
 .venv\Scripts\python -m pytest testes
 ```
 
-No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 333 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão; as estratégias; a garantia de que a mineração não usa o período guardado; o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem); a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão); os filtros da etapa 4b (nenhum valor usado antes de ser publicado, filtros que só cancelam compras e filtros de mentira que bloqueiam a mesma quantidade de dias); o paper trading da etapa 5 (a conta ao vivo tomando as mesmas decisões do backtest, ordens recuperadas depois do PC desligado e a internet caindo sem desligar o robô); a base estatística da etapa 6 (a matriz batendo com a mineração da etapa 2, o teste de Hansen quase nunca confundindo acaso com vantagem e achando uma vantagem plantada, e o walk-forward sem olhar o futuro, achando só a vantagem plantada); a cesta da etapa 7 (custos e stops conferidos com contas feitas à mão e freios que só valem depois de publicados); o radar da etapa 8 (o que ele anuncia para amanhã batendo com o que o backtest faz amanhã, avisos só quando algo muda e o token nunca aparecendo na tela, no relatório ou no que fica salvo); e o aprendizado da etapa 9 (uma vantagem plantada trocando a campeã só no primeiro julgamento, ruído saindo do teste, o veredito sem olhar o passado da desafiante e a regra inteira deixando passar sorte pura em no máximo cerca de 1 de cada 20 vezes); e os disjuntores da etapa 10 (perdas conferidas com contas feitas à mão, a pausa valendo até o fim, a parada que só sai religando, o `PARAR.txt` vencendo tudo e, no histórico, a compra barrada ficando em caixa até a próxima saída, sem olhar o futuro); e a conta demo da etapa 11, contra uma OKX de mentira (o modo demo obrigatório, a chave nunca aparecendo, nem quando a corretora devolve um erro com ela, vendas antes de compras, mínimos, pausa e parada, a mesma decisão nunca virando ordem duas vezes e os saldos conferidos).
+No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 349 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão; as estratégias; a garantia de que a mineração não usa o período guardado; o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem); a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão); os filtros da etapa 4b (nenhum valor usado antes de ser publicado, filtros que só cancelam compras e filtros de mentira que bloqueiam a mesma quantidade de dias); o paper trading da etapa 5 (a conta ao vivo tomando as mesmas decisões do backtest, ordens recuperadas depois do PC desligado e a internet caindo sem desligar o robô); a base estatística da etapa 6 (a matriz batendo com a mineração da etapa 2, o teste de Hansen quase nunca confundindo acaso com vantagem e achando uma vantagem plantada, e o walk-forward sem olhar o futuro, achando só a vantagem plantada); a cesta da etapa 7 (custos e stops conferidos com contas feitas à mão e freios que só valem depois de publicados); o radar da etapa 8 (o que ele anuncia para amanhã batendo com o que o backtest faz amanhã, avisos só quando algo muda e o token nunca aparecendo na tela, no relatório ou no que fica salvo); e o aprendizado da etapa 9 (uma vantagem plantada trocando a campeã só no primeiro julgamento, ruído saindo do teste, o veredito sem olhar o passado da desafiante e a regra inteira deixando passar sorte pura em no máximo cerca de 1 de cada 20 vezes); e os disjuntores da etapa 10 (perdas conferidas com contas feitas à mão, a pausa valendo até o fim, a parada que só sai religando, o `PARAR.txt` vencendo tudo e, no histórico, a compra barrada ficando em caixa até a próxima saída, sem olhar o futuro); e a conta demo da etapa 11, contra uma OKX de mentira (o modo demo obrigatório, a chave nunca aparecendo, nem quando a corretora devolve um erro com ela, vendas antes de compras, mínimos, pausa e parada, a mesma decisão nunca virando ordem duas vezes e os saldos conferidos); e a etapa 12 (travada por padrão, cada uma das sete travas segurando sozinha, o teto valendo mesmo com mais dinheiro na corretora, as compras em partes, o modo demo obrigatoriamente desligado e o `PARAR.txt` vendendo tudo mesmo com uma trava vermelha).
 
 > **Para quando chegar a hora de operar da Irlanda:** as grandes corretoras na União Europeia tiraram os pares à vista em USDT (regra MiCA). Para testar, USDT é ótimo porque tem o histórico mais longo; para operar, a gente vai usar pares em USDC ou EUR.

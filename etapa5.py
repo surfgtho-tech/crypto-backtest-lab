@@ -281,6 +281,7 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, recomecar=False, 
 
         print("\n3/3  Montando o relatório...")
         info = relatorio.preparar(conta, velas, sinais, cfg, agora_ms)
+        salvar_checklist(pasta_conta, info["checklist"], agora_ms)
         destino = relatorio.gerar_relatorio(info, pasta_base / "resultados" / "relatorio_etapa5.html")
 
     total = info["total"]
@@ -294,6 +295,14 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, recomecar=False, 
     if abrir:
         navegador.abrir(destino)
     return {"conta": conta, "info": info, "caminho": destino, "arquivo_conta": caminho, "eventos": eventos}
+
+
+def salvar_checklist(pasta, itens, agora_ms):
+    """Guarda o checklist ao lado da conta: a etapa 12 (dinheiro de verdade) só liga se ele passar em tudo."""
+    dados = {"ms": int(agora_ms), "checklist": [{"item": a, "situacao": s, "detalhe": d} for a, s, d in itens]}
+    temporario = pasta / "checklist_paper.json.tmp"
+    temporario.write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(temporario, pasta / "checklist_paper.json")
 
 
 def _registro(pasta, agora_ms, conta, eventos):

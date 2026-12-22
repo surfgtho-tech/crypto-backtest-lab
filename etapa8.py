@@ -170,8 +170,13 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, forcar=False, cri
     protecao = _ler_json(pasta_paper / "disjuntores_paper.json")  # a etapa 10, se já rodou
     demo = _ler_json(pasta_paper / "conta_demo.json")  # a etapa 11, se já rodou
     protecao_demo = _ler_json(pasta_paper / "disjuntores_demo.json")
+    real = _ler_json(pasta_paper / "conta_real.json")  # a etapa 12, se já operou
+    protecao_real = _ler_json(pasta_paper / "disjuntores_real.json")
+    status_real = _ler_json(pasta_paper / "real_status.json")
     eventos = list((aprendizado or {}).get("eventos") or []) + list((demo or {}).get("eventos") or [])
-    for estado_dj, conta_nome in ((protecao, "Conta de mentira"), (protecao_demo, "Conta demo")):
+    eventos += list((real or {}).get("eventos") or []) + list((status_real or {}).get("eventos") or [])
+    for estado_dj, conta_nome in ((protecao, "Conta de mentira"), (protecao_demo, "Conta demo"),
+                                  (protecao_real, "Conta de verdade")):
         eventos += [{"ms": h["ms"], "tipo": "disjuntor", "texto": f"{conta_nome}: {h['texto']}"}
                     for h in (estado_dj or {}).get("historico", [])]
     novidades = radar.novidades_de(sorted(eventos, key=lambda x: x["ms"]), estado)
@@ -182,6 +187,15 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, forcar=False, cri
         ultimo = demo["rodadas"][-1]["total"]
         linhas.append(f"Conta demo (OKX): {moeda(ultimo)} {demo.get('cotacao', 'USDC')} "
                       f"({pct(ultimo / demo['capital'] - 1)})" + (f" · {protecao_frase(protecao_demo)}" if protecao_demo else ""))
+    if real and real.get("rodadas"):
+        ultimo = real["rodadas"][-1]["total"]
+        linhas.append(f"Conta de verdade (OKX): {moeda(ultimo)} {real.get('cotacao', 'USDC')} "
+                      f"({pct(ultimo / real['capital'] - 1)})" + (f" · {protecao_frase(protecao_real)}" if protecao_real else ""))
+    if status_real and not status_real.get("liberado"):
+        verdes = sum(1 for x in status_real["travas"] if x["situacao"] == "ok")
+        linhas.append(f"Dinheiro de verdade: travado ({verdes} de {len(status_real['travas'])} travas verdes)."
+                      + (f" Posições abertas: {', '.join(status_real['posicoes_abertas'])}."
+                         if status_real.get("posicoes_abertas") else ""))
     disjuntor = "\n".join(linhas) or None
     texto = radar.mensagem(sinais, conf, agora_ms, int(cesta.dias[-1]), origem_cesta, novidades, disjuntor)
     chaves, problema = telegram.carregar(p["chaves"])
@@ -234,6 +248,7 @@ def rodada_completa(cfg, pasta_base, abrir, **kw):
     demo (se a chave existir) e o radar."""
     import etapa9  # aqui dentro: as etapas 9 a 11 também usam funções desta etapa
     criar_okx = kw.pop("criar_okx", None)
+    criar_okx_real = kw.pop("criar_okx_real", None)
 
     _, pasta_paper = etapa5.validar(cfg)
     if (pasta_paper / "conta.json").exists():
@@ -269,6 +284,17 @@ def rodada_completa(cfg, pasta_base, abrir, **kw):
             print(f"\nConta demo nesta rodada: {etapa5._primeira_frase(erro)}.")
         except corretora.ErroDaCorretora as erro:
             print(f"\nConta demo nesta rodada: a corretora não respondeu ({erro}).")
+        print()
+    import etapa12
+    if etapa12.validar(cfg)["habilitado"]:  # desligado (o normal), a etapa 12 nem é chamada
+        try:
+            etapa12.executar(cfg, pasta_base, abrir=False, criar=criar_okx_real, criar_corretora=kw.get("criar_corretora"),
+                             baixar=kw.get("baixar"), criar_derivativos=kw.get("criar_derivativos"),
+                             agora_ms=kw.get("agora_ms"))
+        except SystemExit as erro:
+            print(f"\nDinheiro de verdade nesta rodada: {etapa5._primeira_frase(erro)}.")
+        except corretora.ErroDaCorretora as erro:
+            print(f"\nDinheiro de verdade nesta rodada: a corretora não respondeu ({erro}).")
         print()
     return executar(cfg, pasta_base, abrir=abrir, **kw)
 

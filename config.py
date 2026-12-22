@@ -296,3 +296,19 @@ DEMO_DIAS_MINIMOS = 60
 DEMO_ORDENS_MINIMAS = 20
 DEMO_RECUSADAS_MAXIMO = 0.05
 DEMO_DIFERENCA_MAXIMA = 0.03
+
+
+# ================================================================
+#  ETAPA 12 — DINHEIRO DE VERDADE (TRAVADO)
+# ================================================================
+
+# Fica False até TODAS as outras travas passarem: auditoria da cesta 5 de 5, paper trading e conta demo
+# com o checklist todo verde, a chave de verdade criada e a sua confirmação digitada (opção 12c).
+# Isto não é recomendação de investimento: a decisão de ligar é sua.
+REAL_HABILITADO = False
+# Arquivo com a chave DE VERDADE da OKX (só permissões de ler e negociar, NUNCA de saque). None = o lugar
+# padrão, fora do projeto: <sua pasta de usuário>/robo-cripto-chaves/okx_real.json
+OKX_REAL_CHAVES = None
+# O máximo que o robô usa da conta de verdade (o código não aceita mais que 1.000 USDC) e o máximo por compra.
+CAPITAL_MAXIMO_REAL = 100.0
+ORDEM_MAXIMA_REAL = 25.0
