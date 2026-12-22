@@ -258,3 +258,21 @@ APRENDER_CONFIANCA = 0.95
 # Históricos sorteados no bootstrap de cada julgamento, e quantas desafiantes podem ficar em teste ao mesmo tempo.
 APRENDER_AMOSTRAS = 2000
 APRENDER_MAXIMO_DESAFIANTES = 6
+
+
+# ================================================================
+#  ETAPA 10 — DISJUNTORES
+# ================================================================
+
+# Os disjuntores olham o fechamento de cada dia (00:00 UTC) e decidem para o dia seguinte. Cripto oscila
+# muito: uma cesta perde 3% num dia com frequência; os limites abaixo pegam os dias e meses ruins de verdade.
+PERDA_MAXIMA_DIA = 0.05     # o dia fechou perdendo mais de 5%: sem compras novas no dia seguinte
+PERDA_MAXIMA_SEMANA = 0.10  # a semana já perde mais de 10%: sem compras novas até o fim da semana
+PERDA_MAXIMA_MES = 0.15     # o mês já perde mais de 15%: sem compras novas até o fim do mês
+# A queda desde o topo que vende tudo e para até você religar. None = a queda de 1 em 20 anos do Monte Carlo
+# da auditoria (etapa 6 para a conta de mentira, etapa 7 para a cesta), sem passar da queda_maxima do FUNIL.
+QUEDA_PARA_PARAR = None
+# O tamanho das compras: volatilidade alvo ao ano, medida em tantos dias; a compra nunca fica abaixo do mínimo.
+VOLATILIDADE_ALVO = 0.60
+VOLATILIDADE_JANELA_DIAS = 30
+TAMANHO_MINIMO = 0.25

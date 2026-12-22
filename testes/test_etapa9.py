@@ -112,8 +112,8 @@ def test_o_radar_segue_a_campea_e_avisa_a_novidade(tmp_path, capsys):
     estado["eventos"].append({"ms": _ms(22, 10), "tipo": "troca", "texto": "Troca de estratégia: teste."})
     arquivo.write_text(json.dumps(estado), encoding="utf-8")
     etapa8.executar(cfg, tmp_path, abrir=False, abrir_url=falso, agora_ms=_ms(22, 11), **kw)
-    assert len(falso.mensagens()) == 2 and "Aviso (novidade da etapa 9)" in capsys.readouterr().out
-    assert "<b>Novidades da etapa 9</b>\n• Troca de estratégia: teste." in falso.mensagens()[1]
+    assert len(falso.mensagens()) == 2 and "Aviso (novidade)" in capsys.readouterr().out
+    assert "<b>Novidades</b>\n• Troca de estratégia: teste." in falso.mensagens()[1]
     etapa8.executar(cfg, tmp_path, abrir=False, abrir_url=falso, agora_ms=_ms(22, 12), **kw)
     assert len(falso.mensagens()) == 2  # a novidade já foi avisada
 

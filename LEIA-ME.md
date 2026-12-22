@@ -14,15 +14,15 @@
 | 7. Mais dados e ideias | Top 20 moedas da OKX, dados de derivativos e macro, novos tipos de estratégia | ✅ Pronta |
 | 8. Radar | O que as estratégias em observação fazem agora, com a chance de cada uma, avisando no Telegram | ✅ Pronta |
 | 9. Aprende sozinho | Refaz a mineração todo mês; a regra nova só entra com prova em dados novos | ✅ Pronta |
-| 10. Disjuntores | Limites de perda por dia, semana e mês; tamanho da posição pela volatilidade | Próxima |
-| 11. Conta demo | Ordens de verdade na conta demo da corretora (OKX), ainda com dinheiro de mentira | Depois |
+| 10. Disjuntores | Limites de perda por dia, semana e mês; tamanho da posição pela volatilidade | ✅ Pronta |
+| 11. Conta demo | Ordens de verdade na conta demo da corretora (OKX), ainda com dinheiro de mentira | Próxima |
 | 12. `exec_status` | Opera de verdade, com pouco dinheiro e limites rígidos de perda | Depois |
 
 ## Como rodar no Windows
 
 1. **Instale o Python** (só uma vez): baixe em <https://www.python.org/downloads/>, abra o instalador e **marque "Add python.exe to PATH"** antes de clicar em *Install Now*.
 2. **Extraia o zip** numa pasta, por exemplo `Documentos\robo` (botão direito no zip → *Extrair tudo*).
-3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3**, **4**, **4b**, **5**, **5s**, **6**, **7**, **8**, **8s**, **8t**, **8c**, **9** ou **9v**).
+3. **Dê dois cliques em `rodar_windows.bat`** e digite o número da etapa (**1**, **2**, **3**, **4**, **4b**, **5**, **5s**, **6**, **7**, **8**, **8s**, **8t**, **8c**, **9**, **9v**, **10**, **10p** ou **10r**).
    - Na primeira vez ele prepara tudo (1 a 2 minutos) e depois baixa os preços (mais 1 a 3 minutos).
    - No fim, o relatório abre sozinho no navegador. Se ele não aparecer na frente, procure o navegador na barra de tarefas (ou dê dois cliques no arquivo do relatório, dentro da pasta `resultados`).
    - Se aparecer "O Windows protegeu o computador", clique em *Mais informações* → *Executar assim mesmo*. É o aviso padrão para arquivos baixados da internet.
@@ -172,18 +172,31 @@ O mercado muda, então a escolha da etapa 7 não deve ficar congelada. Mas troca
 
 O relatório fica em `resultados/relatorio_etapa9.html`: a campeã com a curva dela em dados novos contra a cesta, cada desafiante com os dias, o resultado, o último p e o próximo julgamento, as que saíram e o histórico. Para mudar os números, edite a parte "ETAPA 9" do `config.py`.
 
+## Etapa 10: disjuntores
+
+A estatística diz o que é provável; os disjuntores decidem o que acontece quando o improvável chega. Como as estratégias da cesta, eles olham o fechamento de cada dia (00:00 UTC) e decidem para o dia seguinte:
+
+1. **Limites de perda por dia, semana e mês** (5%, 10% e 15%, de saída: uma cesta de cripto perde 3% num dia com frequência demais para isso querer dizer alguma coisa): sem compras novas no dia seguinte, ou até o fim da semana ou do mês. Nenhuma estratégia que está fora entra; quem já está comprado segue com os stops e as saídas de sempre, e pode trocar de moeda com o mesmo dinheiro. A pausa vale até o fim, mesmo que a conta se recupere.
+2. **A parada:** se a conta cair, desde o topo, mais que a queda de 1 em 20 anos do Monte Carlo (a da etapa 6 para a conta de mentira, a da etapa 7 para a cesta), ou que o limite da carteira, o que vier primeiro, o robô vende tudo e fica parado até você religar (opção **10r**, digitando RELIGAR). Uma queda assim era improvável se a vantagem continuasse a mesma: é sinal de que algo mudou.
+3. **O botão de parar:** a opção **10p** cria o arquivo `PARAR.txt` na pasta do paper, e tudo para na hora.
+4. **O tamanho pela volatilidade:** cada compra nova usa a fatia vezes a volatilidade alvo (60% ao ano) dividida pela dos últimos 30 dias, entre 25% e 100%. Mercado agitado, compras menores.
+5. **No histórico:** a opção **10** roda os disjuntores dia a dia no histórico da campeã da cesta, só com o que se sabia em cada dia, contra as mesmas estratégias sem eles e só com as pausas e o tamanho. O relatório (`resultados/relatorio_etapa10.html`) diz quando uma parte não mudou nada (estratégia que fica quase sempre comprada quase não sente as pausas) e quanto custa a parada: ela protege de uma vantagem que acabou, ao preço de ficar de fora se o mercado voltar.
+6. **Agora:** a **8s** confere os disjuntores na conta de mentira a cada rodada, e o radar mostra a situação e avisa no Telegram quando muda. A conta de mentira continua espelhando o backtest; quem vai obedecer aos disjuntores é a conta demo (etapa 11).
+
+Para mudar os números, edite a parte "ETAPA 10" do `config.py`.
+
 ## Onde fica cada coisa
 
 | Arquivo ou pasta | O que é |
 |---|---|
 | `config.py` | as configurações (o único arquivo que você precisa mexer) |
-| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py`, `etapa4b.py`, `etapa5.py`, `etapa6.py`, `etapa7.py`, `etapa8.py`, `etapa9.py` | os programas de cada etapa |
-| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, `contexto.py` (sentimento e Nasdaq), `filtros.py`, `paper.py` (a conta de mentira), `matriz.py`, `estatistica.py` e `walkforward.py` (a etapa 6), `universo.py` e `rotacao.py` (a etapa 7), `radar.py` e `telegram.py` (a etapa 8), `aprendizado.py` (a etapa 9), e os relatórios |
+| `etapa1.py`, `etapa2.py`, `etapa3.py`, `etapa4.py`, `etapa4b.py`, `etapa5.py`, `etapa6.py`, `etapa7.py`, `etapa8.py`, `etapa9.py`, `etapa10.py` | os programas de cada etapa |
+| `robo/` | as peças: `dados.py` (download), `estrategias.py`, `backtest.py` (o motor), `mineracao.py`, `funil.py`, `carteira.py`, `contexto.py` (sentimento e Nasdaq), `filtros.py`, `paper.py` (a conta de mentira), `matriz.py`, `estatistica.py` e `walkforward.py` (a etapa 6), `universo.py` e `rotacao.py` (a etapa 7), `radar.py` e `telegram.py` (a etapa 8), `aprendizado.py` (a etapa 9), `disjuntores.py` (a etapa 10), e os relatórios |
 | `dados/` | os preços baixados, em CSV (abre no Excel) |
 | `resultados/` | relatórios, operações de cada par, a tabela com todas as combinações da mineração, as candidatas, as sobreviventes e a carteira |
 | `testes/` | testes automáticos que conferem as contas |
 | `.venv/` | o ambiente do robô, criado na primeira vez (pode ignorar) |
-| `robo-cripto-paper/` (na sua pasta de usuário, fora do projeto) | a conta de mentira da etapa 5, o registro de cada rodada, o que o radar já avisou e o aprendizado da etapa 9 |
+| `robo-cripto-paper/` (na sua pasta de usuário, fora do projeto) | a conta de mentira da etapa 5, o registro de cada rodada, o que o radar já avisou, o aprendizado da etapa 9, a situação dos disjuntores e o `PARAR.txt`, quando você para tudo |
 | `robo-cripto-chaves/` (na sua pasta de usuário, fora do projeto) | a chave do bot do Telegram, que você mesmo cria (nunca vai para o GitHub) |
 
 ## Como ler os resultados sem se enganar
@@ -212,6 +225,6 @@ No Windows, dentro da pasta (Terminal ou Prompt de Comando):
 .venv\Scripts\python -m pytest testes
 ```
 
-No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 286 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão; as estratégias; a garantia de que a mineração não usa o período guardado; o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem); a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão); os filtros da etapa 4b (nenhum valor usado antes de ser publicado, filtros que só cancelam compras e filtros de mentira que bloqueiam a mesma quantidade de dias); o paper trading da etapa 5 (a conta ao vivo tomando as mesmas decisões do backtest, ordens recuperadas depois do PC desligado e a internet caindo sem desligar o robô); a base estatística da etapa 6 (a matriz batendo com a mineração da etapa 2, o teste de Hansen quase nunca confundindo acaso com vantagem e achando uma vantagem plantada, e o walk-forward sem olhar o futuro, achando só a vantagem plantada); a cesta da etapa 7 (custos e stops conferidos com contas feitas à mão e freios que só valem depois de publicados); o radar da etapa 8 (o que ele anuncia para amanhã batendo com o que o backtest faz amanhã, avisos só quando algo muda e o token nunca aparecendo na tela, no relatório ou no que fica salvo); e o aprendizado da etapa 9 (uma vantagem plantada trocando a campeã só no primeiro julgamento, ruído saindo do teste, o veredito sem olhar o passado da desafiante e a regra inteira deixando passar sorte pura em no máximo cerca de 1 de cada 20 vezes).
+No Mac ou no Linux, troque `.venv\Scripts\python` por `.venv/bin/python`. São 308 testes: as regras do motor (abertura seguinte, taxa, slippage, stop, "não ver o futuro") conferidas com contas feitas à mão; as estratégias; a garantia de que a mineração não usa o período guardado; o funil da etapa 3 (conta começando zerada, robôs aleatórios que nunca se sobrepõem, critérios em ordem); a carteira da etapa 4 (a soma das fatias conferida com contas feitas à mão); os filtros da etapa 4b (nenhum valor usado antes de ser publicado, filtros que só cancelam compras e filtros de mentira que bloqueiam a mesma quantidade de dias); o paper trading da etapa 5 (a conta ao vivo tomando as mesmas decisões do backtest, ordens recuperadas depois do PC desligado e a internet caindo sem desligar o robô); a base estatística da etapa 6 (a matriz batendo com a mineração da etapa 2, o teste de Hansen quase nunca confundindo acaso com vantagem e achando uma vantagem plantada, e o walk-forward sem olhar o futuro, achando só a vantagem plantada); a cesta da etapa 7 (custos e stops conferidos com contas feitas à mão e freios que só valem depois de publicados); o radar da etapa 8 (o que ele anuncia para amanhã batendo com o que o backtest faz amanhã, avisos só quando algo muda e o token nunca aparecendo na tela, no relatório ou no que fica salvo); e o aprendizado da etapa 9 (uma vantagem plantada trocando a campeã só no primeiro julgamento, ruído saindo do teste, o veredito sem olhar o passado da desafiante e a regra inteira deixando passar sorte pura em no máximo cerca de 1 de cada 20 vezes); e os disjuntores da etapa 10 (perdas conferidas com contas feitas à mão, a pausa valendo até o fim, a parada que só sai religando, o `PARAR.txt` vencendo tudo e, no histórico, a compra barrada ficando em caixa até a próxima saída, sem olhar o futuro).
 
 > **Para quando chegar a hora de operar da Irlanda:** as grandes corretoras na União Europeia tiraram os pares à vista em USDT (regra MiCA). Para testar, USDT é ótimo porque tem o histórico mais longo; para operar, a gente vai usar pares em USDC ou EUR.

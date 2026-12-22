@@ -160,7 +160,7 @@ def passou_em_tudo(conf):
     return bool(conf) and all(ok == total for ok, total in conf.values())
 
 
-def mensagem(sinais, conf, agora_ms, ultimo_fechamento=None, origem_cesta=None, novidades=()):
+def mensagem(sinais, conf, agora_ms, ultimo_fechamento=None, origem_cesta=None, novidades=(), disjuntor=None):
     """Texto para o Telegram (HTML simples, que o Telegram entende)."""
     e = html.escape
     selo = "passou em tudo" if passou_em_tudo(conf) else "em observação"
@@ -170,8 +170,10 @@ def mensagem(sinais, conf, agora_ms, ultimo_fechamento=None, origem_cesta=None, 
     if ultimo_fechamento is not None:
         linhas.append(f"Velas diárias fechadas até {e(data_br(ultimo_fechamento))}.")
     linhas.append(f"Auditoria: {e(auditoria)} ({e(selo)}).")
+    if disjuntor:
+        linhas.append(e(disjuntor))
     if novidades:
-        linhas.append("\n<b>Novidades da etapa 9</b>")
+        linhas.append("\n<b>Novidades</b>")
         linhas += [f"• {e(n['texto'])}" for n in novidades]
     titulos = {"cesta": "Cesta" + (f" · {origem_cesta}" if origem_cesta else ""), "carteira": "Paper trading (etapa 5)"}
     for origem in ("cesta", "carteira"):
@@ -191,7 +193,7 @@ def texto_simples(mensagem_html):
 
 
 def novidades_de(eventos, estado):
-    """Os eventos da etapa 9 que ainda não foram avisados (as escolhas sem novidade não contam)."""
+    """Os eventos das etapas 9 e 10 que ainda não foram avisados (as escolhas sem novidade não contam)."""
     return [x for x in eventos or [] if x["ms"] > estado.get("eventos_ate", 0) and x.get("tipo") != "escolha"]
 
 
@@ -200,7 +202,7 @@ def precisa_avisar(estado, sinais, agora_ms, hora_do_resumo, novidades=()):
     if "assinatura" not in estado:
         return True, "primeira rodada"
     if novidades:
-        return True, "novidade da etapa 9"
+        return True, "novidade"
     if estado["assinatura"] != assinatura(sinais):
         return True, "algo mudou"
     agora = datetime.fromtimestamp(agora_ms / 1000)

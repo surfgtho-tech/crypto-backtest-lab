@@ -35,11 +35,14 @@ echo "  8t - Testar o Telegram (manda uma mensagem de teste para o seu celular)"
 echo "  8c - Descobrir o número da sua conversa com o bot (o chat_id)"
 echo "  9 - Etapa 9: aprende sozinho (campeã e desafiantes, com prova em dados novos)"
 echo "  9v - Voltar para a campeã anterior da etapa 9"
-printf "Digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9 ou 9v e aperte Enter: "
+echo "  10 - Etapa 10: disjuntores (limites de perda e tamanho das compras)"
+echo "  10p - PARAR TUDO agora (o robô não compra mais até você religar)"
+echo "  10r - Religar depois de uma parada"
+printf "Digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p ou 10r e aperte Enter: "
 read -r ETAPA
 [ -z "$ETAPA" ] && ETAPA=1
 case "$ETAPA" in
-  1|2|3|4|4b|5|6|7|8|9) ;;
+  1|2|3|4|4b|5|6|7|8|9|10) ;;
   4B) ETAPA=4b ;;
   5s|5S)
     # no Mac, o caffeinate impede o computador de dormir enquanto o robô estiver ligado
@@ -55,7 +58,9 @@ case "$ETAPA" in
   8t|8T) exec .venv/bin/python etapa8.py --testar-telegram ;;
   8c|8C) exec .venv/bin/python etapa8.py --descobrir-chat ;;
   9v|9V) exec .venv/bin/python etapa9.py --voltar ;;
-  *) echo "Essa etapa não existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9 ou 9v."; exit 1 ;;
+  10p|10P) exec .venv/bin/python etapa10.py --parar ;;
+  10r|10R) exec .venv/bin/python etapa10.py --religar ;;
+  *) echo "Essa etapa não existe. Rode de novo e digite 1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p ou 10r."; exit 1 ;;
 esac
 
 .venv/bin/python "etapa$ETAPA.py" "$@"

@@ -128,7 +128,7 @@ def _secao_resumo(info):
         _kpi("Combinações testadas", milhar(sv["testadas"]), f"{milhar(sv['validas'])} com operações suficientes"),
         _kpi("Apostas independentes", milhar(sv["independentes"]), f"correlação média {num(sv['correlacao'], 2)}"),
         _kpi("Sharpe que a sorte alcança", num(sv["sharpe_da_sorte_ano"], 2), "o melhor de tantos testes, sem vantagem"),
-        _kpi("Teste de Hansen", f"p = {num(sv['spa']['p'], 2)}", "abaixo de 0,05, a sorte dificilmente explica"),
+        _kpi("Teste de Hansen", f"p = {num(sv['spa']['p'], 2)}", "precisa ficar abaixo de 0,05 para a sorte não explicar"),
         _kpi("Walk-forward", pct(wf["metodo"]["retorno"]), f"buy & hold das moedas: {pct(wf['buy_hold']['retorno'])}"),
         _kpi("Queda de 1 em 20 anos", pct(mc["queda"]["p5"], 0), "nos anos simulados pelo Monte Carlo"),
     ])

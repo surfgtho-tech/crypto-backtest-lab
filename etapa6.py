@@ -275,7 +275,8 @@ def imprimir_resumo(sv, wf, mc, fonte_mc, itens, origem="no treino da etapa 2", 
     print(f"  {milhar(sv['testadas'])} combinações testadas; {milhar(sv['validas'])} com operações suficientes, que "
           f"valem umas {milhar(sv['independentes'])} apostas independentes.")
     print(f"  Só por sorte, a melhor delas teria Sharpe de {num(sv['sharpe_da_sorte_ano'], 2, menos='-')} ao ano.")
-    print(f"  Teste de Hansen: p = {num(spa['p'], 2)} (abaixo de 0,05, a sorte dificilmente explica)")
+    veredito = "a sorte dificilmente explica" if spa["p"] <= 0.05 else "precisaria ficar abaixo de 0,05 para a sorte não explicar"
+    print(f"  Teste de Hansen: p = {num(spa['p'], 2)} ({veredito})")
     if sv["candidatas"]:
         print("  Candidatas (Sharpe ao ano no treino -> chance de ser real descontando os testes):")
         for c in sv["candidatas"]:

@@ -22,8 +22,8 @@ A hands-on lab for building and **honestly testing** crypto trading strategies i
 | 7. More data and ideas | Top 20 coins on OKX, derivatives and macro data, new kinds of strategy | ✅ Done |
 | 8. Radar | What the strategies under watch are doing now, with their odds, sent to Telegram | ✅ Done |
 | 9. Self-improvement | Monthly re-mining; a new rule replaces the old one only with out-of-sample proof | ✅ Done |
-| 10. Circuit breakers | Loss limits per day, week and month; position size from volatility | 🔜 Next |
-| 11. Demo account | Real orders on the exchange's demo account (OKX), still with fake money | Planned |
+| 10. Circuit breakers | Loss limits per day, week and month; position size from volatility | ✅ Done |
+| 11. Demo account | Real orders on the exchange's demo account (OKX), still with fake money | 🔜 Next |
 | 12. `exec_status` | Trade for real, small, with hard loss limits | Planned |
 
 ## Stage 1: what's inside
@@ -227,9 +227,20 @@ Markets change, so the choice made in stage 7 should not stay frozen; but re-cho
 - **Automatic**: option `8s` runs paper trading, this stage (once per daily close) and the radar every hour. The radar follows the champion, and a new challenger, a change of champion or a rollback reaches Telegram.
 - **Report** (`robo/relatorio_etapa9.py`): the champion with its curve on new data against the basket, each challenger with its days, results, last p-value and next checkpoint, the closed ones, and the history.
 
+## Stage 10: circuit breakers
+
+Statistics say what is likely; circuit breakers decide what happens when the unlikely arrives. Like the basket strategies, they look at each daily close (00:00 UTC) and decide for the next day (`robo/disjuntores.py`):
+
+- **Day, week and month loss limits** (5%, 10% and 15% by default; a crypto basket loses 3% in a day too often for that to mean anything): no new buys the next day, or until the end of the week or month. No strategy that is out enters; one already invested keeps its stops and exits, and may switch coins with the same money. A pause lasts until its end even if the account recovers.
+- **The stop**: if the account falls from its peak by more than the Monte Carlo's 1-in-20-years drawdown (stage 6 for the paper account, stage 7 for the basket), or the portfolio limit, whichever comes first, it sells everything and stays stopped until you switch it back on (option `10r`, with a typed confirmation). A fall like that was unlikely if the edge was still there: it is a sign that something changed.
+- **A kill switch**: option `10p` creates `PARAR.txt` in the paper folder and everything stops at once.
+- **Position size from volatility**: each new buy uses the slice times the target volatility (60% a year) divided by the last 30 days' volatility, between 25% and 100%.
+- **On history** (`etapa10.py`): the breakers run day by day over the basket champion's history, using only what was known each day, against the same strategies without them and with only the pauses and the sizing. The report says when a part changed nothing (strategies that are almost always invested are barely touched by pauses) and what the stop costs: protection from an edge that is gone, at the price of missing a rebound.
+- **Now**: the paper account is watched every round (option `8s`), the state is saved next to it, and the radar shows it and sends any change to Telegram. The paper account itself keeps mirroring the backtest; the demo account (stage 11) will obey the breakers.
+
 ## How to run
 
-**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9 or 9v). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser. `5s` keeps paper trading on, one round per hour, while the window stays open; `8s` keeps paper trading, the learning and the radar on together.
+**Windows:** install Python 3.10+ from [python.org](https://www.python.org/downloads/), download this repository (*Code → Download ZIP*, then extract it) and double-click `rodar_windows.bat` and type the stage number (1, 2, 3, 4, 4b, 5, 5s, 6, 7, 8, 8s, 8t, 8c, 9, 9v, 10, 10p or 10r). The launcher finds Python even when it is not on the PATH, creates a virtual environment in `.venv`, installs the dependencies and runs the stage. The report opens in the browser. `5s` keeps paper trading on, one round per hour, while the window stays open; `8s` keeps paper trading, the learning, the breakers and the radar on together; `10p` stops everything at once.
 
 **Mac / Linux:** `sh rodar_mac_linux.sh`
 
@@ -237,7 +248,7 @@ Everything you would want to change (pairs, candle size, dates, costs, strategy 
 
 ## Quality and testing
 
-The project is covered by **286 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
+The project is covered by **308 automated tests** in [`testes/`](testes), run by GitHub Actions on every push:
 
 - **Unit tests with hand-computed expectations**: next-open execution, fees, slippage, stop fills, gaps below the stop, positions still open at the end, buy & hold costs.
 - **An independent re-implementation** of the same rules, cross-checked on random price data.
@@ -253,7 +264,8 @@ The project is covered by **286 automated tests** in [`testes/`](testes), run by
 - **Stage 7 checks**: the basket engine against hand-computed fills, fees, stops and time exits, a wild future changing no past value, context brakes switching on only after publication (the VIX the next day, the dollar 10 days later), the universe leaving out stablecoins, perpetuals, inactive markets and other quote currencies, the fallback when OKX does not answer, and funding downloaded in batches with a fallback exchange.
 - **Stage 8 checks**: what the radar announces for tomorrow matching what the backtest does tomorrow (relative strength on every Sunday of the history, breakout buys, time exits and stops), alerts on a change and once a day, a failed send retried the next round, silent hours, long messages split between lines, Telegram's own error text, a key file saved by Windows Notepad, and the bot key never appearing in the console, the report or the saved state.
 - **Stage 9 checks**, on a hand-built return matrix: a planted edge promoted at the first checkpoint and never before it, noise discarded after the last checkpoint, each checkpoint judged once (and one missed while the PC was off never recovered), a stricter threshold with more challengers, a large drawdown blocking a promotion, a challenger's whole past rewritten without changing its verdict, the full rule letting pure noise through in at most about 1 trial in 20, the rollback and its undo, and the radar following the champion and announcing its news once.
-- **End-to-end tests** for every stage (download → backtest, mining, funnel, portfolio or filters → report, rounds of paper trading, the statistical audit, the coin basket, the radar with a fake Telegram, the learning as time passes), including stages 2, 3, 4 and 4b run back to back, a data source that is down, plus checks of the data embedded in the reports and of the saved candidates, survivors, portfolio and filters.
+- **Stage 10 checks**: week and month boundaries (a Sunday still belongs to its week; December rolls into January), daily closes without the day still open, losses computed by hand, a pause lasting to its end while the account recovers, the longest pause winning, a stop that stays until switched back on, the kill switch beating everything, sizing between its floor and 100%, and on history: a blocked entry left in cash until the strategy's next exit, the stop charging the exit only on what was invested, a calmer account with sizing, and a wild future changing no past day.
+- **End-to-end tests** for every stage (download → backtest, mining, funnel, portfolio or filters → report, rounds of paper trading, the statistical audit, the coin basket, the radar with a fake Telegram, the learning as time passes, the breakers stopping and switching back on), including stages 2, 3, 4 and 4b run back to back, a data source that is down, plus checks of the data embedded in the reports and of the saved candidates, survivors, portfolio and filters.
 
 ```
 python -m pip install -r requirements.txt pytest
@@ -274,6 +286,7 @@ etapa6.py            stage 6: statistical base (luck or edge, walk-forward, Mont
 etapa7.py            stage 7: the coin basket (universe, context, relative strength, breakout)
 etapa8.py            stage 8: the radar, once or every hour together with paper trading
 etapa9.py            stage 9: champion and challengers, judged on new data; rollback
+etapa10.py           stage 10: circuit breakers now and on history; stop and restart
 robo/dados.py        data download (ccxt), cache, offline mode
 robo/estrategias.py  strategies (signals only) and their indicators
 robo/backtest.py     backtest engine, metrics, buy & hold, plain-language takeaways
@@ -291,6 +304,7 @@ robo/rotacao.py      basket strategies: relative strength and breakout, with con
 robo/radar.py        what each strategy under watch holds and does at the next open, with its odds
 robo/telegram.py     Telegram messages (standard library only); the key is never shown
 robo/aprendizado.py  champion and challengers: monthly choice, checkpoints, bootstrap proof, history
+robo/disjuntores.py  loss limits, the stop, the kill switch, sizing from volatility, and their simulation
 robo/formato.py      numbers and dates written the Brazilian way
 robo/navegador.py    opens the report, and says where it is if the browser stays behind
 robo/relatorio.py    stage 1 HTML report
@@ -302,6 +316,7 @@ robo/relatorio_etapa5.py  stage 5 HTML report
 robo/relatorio_etapa6.py  stage 6 and 7 HTML report
 robo/relatorio_etapa8.py  stage 8 HTML report
 robo/relatorio_etapa9.py  stage 9 HTML report
+robo/relatorio_etapa10.py stage 10 HTML report
 testes/              automated tests (pytest)
 ```
 

@@ -167,8 +167,14 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, forcar=False, cri
     conf = radar.confiancas(**{"6": e6, "7": e7})
     arquivo_estado = pasta_paper / "radar_estado.json"
     estado = _ler_json(arquivo_estado) or {}
-    novidades = radar.novidades_de((aprendizado or {}).get("eventos"), estado)
-    texto = radar.mensagem(sinais, conf, agora_ms, int(cesta.dias[-1]), origem_cesta, novidades)
+    protecao = _ler_json(pasta_paper / "disjuntores_paper.json")  # a etapa 10, se já rodou
+    eventos = list((aprendizado or {}).get("eventos") or [])
+    eventos += [{"ms": h["ms"], "tipo": "disjuntor", "texto": h["texto"]} for h in (protecao or {}).get("historico", [])]
+    novidades = radar.novidades_de(sorted(eventos, key=lambda x: x["ms"]), estado)
+    disjuntor = None
+    if protecao:
+        disjuntor = "Conta de mentira · " + protecao_frase(protecao)
+    texto = radar.mensagem(sinais, conf, agora_ms, int(cesta.dias[-1]), origem_cesta, novidades, disjuntor)
     chaves, problema = telegram.carregar(p["chaves"])
     configurado = bool(chaves and chaves[1])
     if not configurado and chaves:
@@ -209,8 +215,13 @@ def executar(cfg, pasta_base=PASTA, offline=False, abrir=True, forcar=False, cri
     return info, caminho
 
 
+def protecao_frase(estado):
+    from robo.disjuntores import frase
+    return frase(estado)
+
+
 def rodada_completa(cfg, pasta_base, abrir, **kw):
-    """O paper trading (se a conta existir), o aprendizado (uma vez por fechamento diário) e o radar."""
+    """O paper trading (se a conta existir), o aprendizado (uma vez por fechamento diário), os disjuntores e o radar."""
     import etapa9  # aqui dentro: a etapa 9 também usa funções desta etapa
 
     _, pasta_paper = etapa5.validar(cfg)
@@ -229,6 +240,13 @@ def rodada_completa(cfg, pasta_base, abrir, **kw):
         except SystemExit as erro:
             print(f"\nAprendizado nesta rodada: {etapa5._primeira_frase(erro)}.")
         print()
+    import etapa10
+    try:
+        estado, _ = etapa10.avaliar_agora(cfg, pasta_base, kw.get("agora_ms"))
+        if estado is not None:
+            print(protecao_frase(estado) + "\n")
+    except SystemExit as erro:
+        print(f"Disjuntores nesta rodada: {etapa5._primeira_frase(erro)}.\n")
     return executar(cfg, pasta_base, abrir=abrir, **kw)
 
 
